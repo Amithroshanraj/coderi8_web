@@ -46,6 +46,14 @@ const courses = [
     price: "₹1499 per month",
     features: ["Data analysis basics", "Python for data science", "Hands-on practice", "Mini projects"],
   },
+  {
+    title: "Cyber Security",
+    duration: "6 Months",
+    mode: "Online",
+    level: "Intermediate to Advanced",
+    price: "₹1499 per month",
+    features: ["Network security", "Threat analysis", "Security best practices", "Hands-on security projects"],
+  },
 ];
 
 const Courses = () => {
