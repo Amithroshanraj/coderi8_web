@@ -2,8 +2,8 @@ import { Navbar } from "@/components/Navbar";
 import { HeroSection } from "@/components/HeroSection";
 import { WhySection } from "@/components/WhySection";
 import { CoursesPreviewSection } from "@/components/CoursesPreviewSection";
-import { InternshipPreviewSection } from "@/components/InternshipPreviewSection";
-import { CTASection } from "@/components/CTASection";
+import { TutorsSection } from "@/components/TutorsSection";
+import { TestimonialsSection } from "@/components/TestimonialsSection";
 import { Footer } from "@/components/Footer";
 
 const Index = () => {
@@ -14,8 +14,8 @@ const Index = () => {
         <HeroSection />
         <WhySection />
         <CoursesPreviewSection />
-        <InternshipPreviewSection />
-        <CTASection />
+        <TutorsSection />
+        <TestimonialsSection />
       </main>
       <Footer />
     </div>

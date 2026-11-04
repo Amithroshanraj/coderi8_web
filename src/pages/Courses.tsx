@@ -4,9 +4,10 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { Clock, Monitor, BarChart, ArrowRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CourseFlipCard } from "@/components/CourseFlipCard";
 
 const courses = [
-  {
+   {
     title: "Python Programming",
     duration: "6 Months",
     mode: "Online",
@@ -22,20 +23,13 @@ const courses = [
     price: "₹1499 per month",
     features: ["Core Java concepts", "Object-oriented programming", "Hands-on practice", "Mini projects"],
   },
-  {
-    title: "Web Development",
-    duration: "6 Months",
-    mode: "Online",
-    level: "Beginner to Intermediate",
-    price: "₹1499 per month",
-    features: ["HTML, CSS, JavaScript", "Responsive websites", "Hands-on practice", "Mini projects"],
-  },
+  
   {
     title: "Full Stack Development",
     duration: "6 Months",
     mode: "Online",
     level: "Beginner to Intermediate",
-    price: "₹1499 per month",
+    price: "₹2499 per month",
     features: ["Frontend & backend basics", "Database fundamentals", "Hands-on practice", "Real projects"],
   },
   {
@@ -43,7 +37,7 @@ const courses = [
     duration: "6 Months",
     mode: "Online",
     level: "Beginner to Intermediate",
-    price: "₹1499 per month",
+    price: "₹2499 per month",
     features: ["Data analysis basics", "Python for data science", "Hands-on practice", "Mini projects"],
   },
   {
@@ -54,6 +48,23 @@ const courses = [
     price: "₹1499 per month",
     features: ["Network security", "Threat analysis", "Security best practices", "Hands-on security projects"],
   },
+  {
+    title: "SQL Database",
+    duration: "2 Months",
+    mode: "Online",
+    level: "Beginner to Intermediate",
+    price: "₹1499 per month",
+    features: ["Data Definition Language", "Data Manipulation Language ", "Data Control Lanuage", "Mini projects"],
+  },
+  {
+    title: "Data Structure & Algorithms",
+    duration: "3 Months",
+    mode: "Online",
+    level: "Intermediate to Advanced",
+    price: "₹1499 per month",
+    features: ["List", "Stack and Queue ", "Tree & Graph", "Basic Algorithm"],
+  },
+  
 ];
 
 const Courses = () => {
@@ -75,7 +86,7 @@ const Courses = () => {
               transition={{ duration: 0.6 }}
               className="text-center mb-16"
             >
-              <span className="section-badge">📚 Our Courses</span>
+              
               <h1 className="mt-6 text-4xl sm:text-5xl lg:text-6xl font-bold font-heading">
                 Choose Your{" "}
                 <span className="gradient-text">Learning Path</span>
@@ -90,8 +101,10 @@ const Courses = () => {
                   initial={{ opacity: 0, y: 40 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.5, delay: index * 0.1 }}
-                  className="glass-card-glow p-6 lg:p-8 flex flex-col"
+                  className="course-flip-motion"
                 >
+                  <CourseFlipCard courseTitle={course.title}>
+                    <div className="glass-card-glow p-6 lg:p-8 flex flex-col">
                   <h3 className="text-xl lg:text-2xl font-bold font-heading text-foreground">
                     {course.title}
                   </h3>
@@ -137,6 +150,8 @@ const Courses = () => {
                       <ArrowRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
                     </Button>
                   </div>
+                    </div>
+                  </CourseFlipCard>
                 </motion.div>
               ))}
             </div>

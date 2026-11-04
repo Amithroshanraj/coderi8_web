@@ -3,6 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Outlet } from "react-router-dom";
+import { InitialLoadingScreen } from "@/components/InitialLoadingScreen";
 import Index from "./pages/Index";
 import About from "./pages/About";
 import Courses from "./pages/Courses";
@@ -18,7 +19,9 @@ const App = () => (
     <TooltipProvider>
       <Toaster />
       <Sonner />
-      <Outlet />
+      <InitialLoadingScreen>
+        <Outlet />
+      </InitialLoadingScreen>
     </TooltipProvider>
   </QueryClientProvider>
 );

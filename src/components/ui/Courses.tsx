@@ -4,6 +4,7 @@ import { Footer } from "@/components/Footer";
 import { Clock, Monitor, BarChart, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
+import { CourseFlipCard } from "@/components/CourseFlipCard";
 
 const courses = [
   {
@@ -80,8 +81,10 @@ const Courses = () => {
                   initial={{ opacity: 0, y: 40 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.5, delay: index * 0.1 }}
-                  className="glass-card-glow p-6 lg:p-8 flex flex-col"
+                  className="course-flip-motion"
                 >
+                  <CourseFlipCard courseTitle={course.title}>
+                    <div className="glass-card-glow p-6 lg:p-8 flex flex-col">
                   <h3 className="text-xl lg:text-2xl font-bold font-heading text-foreground">
                     {course.title}
                   </h3>
@@ -125,6 +128,8 @@ const Courses = () => {
                       </Link>
                     </Button>
                   </div>
+                    </div>
+                  </CourseFlipCard>
                 </motion.div>
               ))}
             </div>
