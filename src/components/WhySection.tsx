@@ -31,7 +31,7 @@ const features = [
   {
     icon: DollarSign,
     title: "Affordable Pricing",
-    description: "Affordable monthly pricing with flexible learning.",
+    description: "Only ₹999 per month with flexible learning.",
   },
 ];
 
@@ -47,7 +47,7 @@ export const WhySection = () => {
           transition={{ duration: 0.6 }}
           className="text-center mb-16"
         >
-          
+          <span className="section-badge">💡 Why Learn With Us?</span>
           <h2 className="mt-6 text-3xl sm:text-4xl lg:text-5xl font-bold font-heading">
             Everything You Need to{" "}
             <span className="gradient-text">Succeed</span>

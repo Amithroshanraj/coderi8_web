@@ -66,7 +66,7 @@ const Contact = () => {
               transition={{ duration: 0.6 }}
               className="text-center mb-16"
             >
-              
+              <span className="section-badge">📬 Contact Us</span>
               <h1 className="mt-6 text-4xl sm:text-5xl lg:text-6xl font-bold font-heading">
                 Get in{" "}
                 <span className="gradient-text">Touch</span>

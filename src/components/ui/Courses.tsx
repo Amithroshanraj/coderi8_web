@@ -4,7 +4,6 @@ import { Footer } from "@/components/Footer";
 import { Clock, Monitor, BarChart, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
-import { CourseFlipCard } from "@/components/CourseFlipCard";
 
 const courses = [
   {
@@ -40,12 +39,12 @@ const courses = [
     features: ["Frontend & backend basics", "Database fundamentals", "Hands-on practice", "Real projects"],
   },
   {
-    title: "Data Science",
+    title: "AI & ML",
     duration: "6 Months",
     mode: "Online",
     level: "Beginner to Intermediate",
     price: "₹999 per month",
-    features: ["Data analysis basics", "Python for data science", "Hands-on practice", "Mini projects"],
+    features: ["Machine learning fundamentals", "Python for AI & ML", "Build and evaluate models", "Hands-on AI projects"],
   },
 ];
 
@@ -81,10 +80,8 @@ const Courses = () => {
                   initial={{ opacity: 0, y: 40 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.5, delay: index * 0.1 }}
-                  className="course-flip-motion"
+                  className="glass-card-glow p-6 lg:p-8 flex flex-col"
                 >
-                  <CourseFlipCard courseTitle={course.title}>
-                    <div className="glass-card-glow p-6 lg:p-8 flex flex-col">
                   <h3 className="text-xl lg:text-2xl font-bold font-heading text-foreground">
                     {course.title}
                   </h3>
@@ -128,8 +125,6 @@ const Courses = () => {
                       </Link>
                     </Button>
                   </div>
-                    </div>
-                  </CourseFlipCard>
                 </motion.div>
               ))}
             </div>

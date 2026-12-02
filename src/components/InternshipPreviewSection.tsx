@@ -11,7 +11,7 @@ const highlights = [
 
 const paths = [
   "Python",
-  "Data Science", 
+  "AI & ML",
   "Java",
   "Web Development",
 ];
@@ -31,7 +31,7 @@ export const InternshipPreviewSection = () => {
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
           >
-                          
+            <span className="section-badge">🎯 Internship Programs Available</span>
             <h2 className="mt-6 text-3xl sm:text-4xl lg:text-5xl font-bold font-heading">
               Gain{" "}
               <span className="gradient-text">Real-World Experience</span>
