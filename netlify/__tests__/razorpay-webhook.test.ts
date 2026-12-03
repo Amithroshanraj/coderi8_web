@@ -244,14 +244,45 @@ describe("Razorpay payment webhook", () => {
       .toBe("PENDING");
   });
 
-  it("returns a retryable response until the order lookup index is available", async () => {
-    const store = new MemoryStore();
+  it("recovers a missing webinar order index from verified Razorpay order notes", async () => {
+    const store = prepareStore();
+    store.values.delete(orderIndexKey(orderId));
     const fetchPayment = vi.fn(async () => apiPayment());
     const response = await createHandler(store, { fetchPayment })(
       signedRequest(webhookEvent("payment.captured")),
     );
-    expect(response.status).toBe(503);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ paymentStatus: "PAID" });
+    expect(fetchPayment).toHaveBeenCalledOnce();
+    expect(store.values.has(orderIndexKey(orderId))).toBe(true);
+  });
+
+  it("acknowledges unindexed non-webinar payments without retrying", async () => {
+    const store = new MemoryStore();
+    const fetchPayment = vi.fn(async () => apiPayment());
+    const response = await createHandler(store, {
+      fetchPayment,
+      fetchOrder: async () => ({
+        ...apiOrder(),
+        notes: { course_id: "python-programming" },
+      }),
+    })(signedRequest(webhookEvent("payment.captured")));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ received: true, ignored: true });
     expect(fetchPayment).not.toHaveBeenCalled();
+  });
+
+  it("keeps the event retryable when the order lookup is unavailable", async () => {
+    const store = prepareStore();
+    store.values.delete(orderIndexKey(orderId));
+    const fetchOrder = vi.fn(async () => {
+      throw new Error("RAZORPAY_LOOKUP_TEMPORARY_FAILURE");
+    });
+    const response = await createHandler(store, { fetchOrder })(
+      signedRequest(webhookEvent("payment.captured")),
+    );
+    expect(response.status).toBe(503);
+    expect(fetchOrder).toHaveBeenCalledOnce();
   });
 
   it("acknowledges unrelated signed Razorpay events without mutating state", async () => {

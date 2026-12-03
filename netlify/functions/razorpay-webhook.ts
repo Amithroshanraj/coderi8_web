@@ -3,6 +3,7 @@ import type { Context } from "@netlify/functions";
 import Razorpay from "razorpay";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import {
+  ensureIndexEntry,
   getRegistration,
   orderIndexKey,
   registrationKey,
@@ -37,6 +38,22 @@ const jsonResponse = (status: number, body: Record<string, unknown>) =>
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function getSafeErrorDetails(error: unknown) {
+  const details: { code: string; statusCode?: number } = { code: "UNEXPECTED_ERROR" };
+  if (error instanceof Error && /^[A-Z0-9_]+$/.test(error.message)) {
+    details.code = error.message;
+  }
+  if (isRecord(error)) {
+    if (typeof error.code === "string" && /^[A-Z0-9_]+$/.test(error.code)) {
+      details.code = error.code;
+    }
+    if (typeof error.statusCode === "number" && Number.isInteger(error.statusCode)) {
+      details.statusCode = error.statusCode;
+    }
+  }
+  return details;
 }
 
 function hasValidSignature(body: Uint8Array, signature: string, secret: string) {
@@ -186,28 +203,64 @@ export function razorpayWebhookHandler(dependencies: WebhookDependencies) {
     }
 
     try {
-      const orderIndex = await dependencies.store.getWithMetadata(orderIndexKey(orderId));
-      if (!orderIndex) {
-        return jsonResponse(503, { error: "The payment order is not indexed yet." });
-      }
-      const indexed = JSON.parse(orderIndex.data) as { registrationId?: unknown; orderId?: unknown };
-      if (
-        indexed.orderId !== orderId ||
-        typeof indexed.registrationId !== "string" ||
-        !/^WR-[0-9A-F]{24}$/.test(indexed.registrationId)
-      ) {
-        throw new Error("WEBINAR_ORDER_INDEX_INVALID");
-      }
-      const saved = await getRegistration(dependencies.store, indexed.registrationId);
-      if (!saved) {
-        throw new Error("WEBINAR_ORDER_REGISTRATION_MISMATCH");
+      const store = dependencies.store;
+      const orderIndex = await store.getWithMetadata(orderIndexKey(orderId));
+      let registrationId: string;
+      let recoveredOrder: RazorpayOrder | undefined;
+      if (orderIndex) {
+        const indexed = JSON.parse(orderIndex.data) as { registrationId?: unknown; orderId?: unknown };
+        if (
+          indexed.orderId !== orderId ||
+          typeof indexed.registrationId !== "string" ||
+          !/^WR-[0-9A-F]{24}$/.test(indexed.registrationId)
+        ) {
+          throw new Error("WEBINAR_ORDER_INDEX_INVALID");
+        }
+        registrationId = indexed.registrationId;
+      } else {
+        if (!dependencies.fetchOrder) throw new Error("RAZORPAY_LOOKUP_UNAVAILABLE");
+        recoveredOrder = await dependencies.fetchOrder(orderId);
+        if (recoveredOrder.id !== orderId) {
+          return jsonResponse(400, { error: "The webinar payment event could not be verified." });
+        }
+        if (recoveredOrder.notes?.purpose !== "webinar_registration") {
+          return jsonResponse(200, { received: true, ignored: true });
+        }
+        const notedRegistrationId = recoveredOrder.notes.registration_id;
+        if (
+          typeof notedRegistrationId !== "string" ||
+          !/^WR-[0-9A-F]{24}$/.test(notedRegistrationId)
+        ) {
+          return jsonResponse(400, { error: "The webinar payment event could not be verified." });
+        }
+        registrationId = notedRegistrationId;
       }
 
-      const { payment, order } = await fetchPaymentAndOrder(
-        dependencies,
-        orderId,
-        paymentId,
-      );
+      const saved = await getRegistration(store, registrationId);
+      if (!saved) {
+        console.error("Razorpay webhook registration is unavailable for its order");
+        return jsonResponse(503, { error: "The payment registration is not available yet." });
+      }
+      if (recoveredOrder) {
+        if (!matchesWebinarOrder(recoveredOrder, saved.record, orderId)) {
+          return jsonResponse(400, { error: "The webinar payment event could not be verified." });
+        }
+        await ensureIndexEntry(
+          store,
+          orderIndexKey(orderId),
+          JSON.stringify({ registrationId, orderId }),
+        );
+      }
+
+      let payment: RazorpayPayment;
+      let order: RazorpayOrder;
+      if (recoveredOrder) {
+        if (!dependencies.fetchPayment) throw new Error("RAZORPAY_LOOKUP_UNAVAILABLE");
+        payment = await dependencies.fetchPayment(paymentId);
+        order = recoveredOrder;
+      } else {
+        ({ payment, order } = await fetchPaymentAndOrder(dependencies, orderId, paymentId));
+      }
       if (
         payment.id !== paymentId ||
         payment.order_id !== orderId ||
@@ -225,7 +278,7 @@ export function razorpayWebhookHandler(dependencies: WebhookDependencies) {
 
       const result = await updatePaymentState(
         dependencies,
-        indexed.registrationId,
+        registrationId,
         orderId,
         paymentId,
         body.event === "payment.captured" ? "PAID" : "FAILED",
@@ -241,8 +294,11 @@ export function razorpayWebhookHandler(dependencies: WebhookDependencies) {
         received: true,
         paymentStatus: body.event === "payment.captured" ? "PAID" : "FAILED",
       });
-    } catch {
-      console.error("Razorpay webinar webhook could not update registration state");
+    } catch (error) {
+      console.error(
+        "Razorpay webinar webhook could not update registration state",
+        getSafeErrorDetails(error),
+      );
       return jsonResponse(503, { error: "Webhook processing is temporarily unavailable." });
     }
   };
@@ -252,7 +308,13 @@ export default async (request: Request, _context: Context) => {
   const keyId = process.env.RAZORPAY_KEY_ID;
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
   const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
-  if (!keyId || !keySecret || !webhookSecret) {
+  const missingConfiguration = [
+    !keyId && "RAZORPAY_KEY_ID",
+    !keySecret && "RAZORPAY_KEY_SECRET",
+    !webhookSecret && "RAZORPAY_WEBHOOK_SECRET",
+  ].filter((name): name is string => Boolean(name));
+  if (missingConfiguration.length > 0) {
+    console.error("Razorpay webhook configuration is missing", missingConfiguration);
     return jsonResponse(503, { error: "Payment webhook is not configured." });
   }
   const razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });

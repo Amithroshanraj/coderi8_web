@@ -60,7 +60,7 @@ The public registration page is `/webinar-registration`; `/register` redirects t
 
 The student then pays ₹149 through the existing Razorpay Checkout integration. `/api/create-order` ignores client-supplied prices and creates a 14,900-paise INR order with the registration ID in its server-side notes. The order ID is indexed in Blobs for webhook recovery. `/api/verify-payment` checks the Razorpay signature and fetches both the order and payment from Razorpay; it confirms the order ID, registration notes, amount, INR currency, and captured status before recording PAID in Netlify Blobs.
 
-Razorpay's `/api/razorpay-webhook` endpoint verifies the HMAC signature over the raw request body, fetches the payment and order from Razorpay, checks their amount, currency, registration notes and status, then updates Blobs with compare-and-swap writes. Repeated events are idempotent, and a captured event can recover payment confirmation if the browser verification request fails.
+Razorpay's `/api/razorpay-webhook` endpoint verifies the HMAC signature over the raw request body, fetches the payment and order from Razorpay, checks their amount, currency, registration notes and status, then updates Blobs with compare-and-swap writes. Repeated events are idempotent, and a captured event can recover payment confirmation if the browser verification request fails. If an order index is missing, it recovers webinar registration details from Razorpay's verified order notes; unrelated payment events are acknowledged without retrying.
 
 `/webinar-registration/success` requires the registration's session token and calls `/api/webinar-status` on every visit, including refresh. The status endpoint rechecks the Razorpay order/payment server-side and returns the WhatsApp invite only for a PAID registration. The invitation URL is read server-side from `WHATSAPP_COMMUNITY_URL`, without a Vite client prefix, and is not returned before payment confirmation. Invitation links can still be forwarded, so they are not an access-control mechanism.
 
@@ -88,5 +88,7 @@ Configure Razorpay webhooks for `payment.captured` and `payment.failed`, pointin
 3. Run `npx netlify-cli dev` and open the local Netlify URL (usually `http://localhost:8888`).
 4. Run `npm test`, `npm run lint`, and `npm run build`.
 5. Use Razorpay Test Mode and a non-production Netlify site/store for end-to-end testing.
+
+For local testing through a reverse proxy such as a Cloudflare quick tunnel, set `WEB_ALLOWED_ORIGINS` in `.env` to the exact public origin (for example, `https://<current-tunnel>.trycloudflare.com`, without a path). Quick-tunnel hostnames change when recreated, so update the value and restart Netlify Dev. Do not use a wildcard; production deployments can leave this unset when the website and API share an origin.
 
 Automated tests mock Razorpay and Netlify Blobs; they do not contact production services. Before launch, test successful, failed, and cancelled payments; invalid signatures and mismatched amounts; duplicate webhook events; retry after failure; refreshing `/webinar-registration/success`; and opening that route without a paid session. Verify the configured invite is absent from pending/failed responses. This workspace has no Netlify CLI installed, so production environment variables and deployment must be verified in the Netlify dashboard.
