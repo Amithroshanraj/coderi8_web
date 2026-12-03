@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createHmac } from "node:crypto";
-import { createOrderHandler } from "./create-order";
-import { verifyPaymentHandler } from "./verify-payment";
+import { createOrderHandler } from "../functions/create-order";
+import { verifyPaymentHandler } from "../functions/verify-payment";
 import {
   hashAccessToken,
   orderIndexKey,
   type RegistrationStore,
   type WebinarRegistrationRecord,
-} from "./_shared/webinarState";
+} from "../functions/_shared/webinarState";
 
 const credentials = {
   RAZORPAY_KEY_ID: "rzp_test_key",

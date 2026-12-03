@@ -5,12 +5,12 @@ import {
   orderIndexKey,
   type RegistrationStore,
   type WebinarRegistrationRecord,
-} from "./_shared/webinarState";
+} from "../functions/_shared/webinarState";
 import {
   razorpayWebhookHandler,
   type WebhookDependencies,
-} from "./razorpay-webhook";
-import type { RazorpayOrder, RazorpayPayment } from "./verify-payment";
+} from "../functions/razorpay-webhook";
+import type { RazorpayOrder, RazorpayPayment } from "../functions/verify-payment";
 
 const webhookSecret = "test-webhook-secret";
 const accessToken = "a9be5b11-b51b-4ad3-b38b-13af5a1529ac";

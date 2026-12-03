@@ -3,8 +3,8 @@ import {
   registrationIndexKey,
   registrationKey,
   type RegistrationStore,
-} from "./_shared/webinarState";
-import { createRegistrationHandler } from "./webinar-register";
+} from "../functions/_shared/webinarState";
+import { createRegistrationHandler } from "../functions/webinar-register";
 import { webinars } from "../../src/lib/webinarCatalog";
 
 const environment = {

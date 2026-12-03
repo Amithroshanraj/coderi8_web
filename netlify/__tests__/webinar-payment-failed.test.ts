@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { webinarPaymentFailedHandler } from "./webinar-payment-failed";
+import { webinarPaymentFailedHandler } from "../functions/webinar-payment-failed";
 import {
   hashAccessToken,
   type RegistrationStore,
   type WebinarRegistrationRecord,
-} from "./_shared/webinarState";
+} from "../functions/_shared/webinarState";
 
 const accessToken = "a9be5b11-b51b-4ad3-b38b-13af5a1529ac";
 const registrationId = "WR-AAAAAAAAAAAAAAAAAAAAAAAA";
