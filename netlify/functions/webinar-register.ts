@@ -17,6 +17,7 @@ import {
   WEBINAR_AMOUNT_PAISE,
   WEBINAR_CURRENCY,
 } from "./_shared/webinarState";
+import { isAllowedRequestOrigin } from "./_shared/requestOrigin";
 
 type StateStore = RegistrationStore;
 
@@ -145,15 +146,8 @@ export function createRegistrationHandler(dependencies: HandlerDependencies) {
     if (request.method !== "POST") {
       return jsonResponse(405, { error: "Use POST to submit a registration." });
     }
-    const origin = request.headers.get("origin");
-    if (origin) {
-      try {
-        if (new URL(origin).origin !== new URL(request.url).origin) {
-          return jsonResponse(403, { error: "Registration requests must come from this website." });
-        }
-      } catch {
-        return jsonResponse(403, { error: "Registration requests must come from this website." });
-      }
+    if (!isAllowedRequestOrigin(request)) {
+      return jsonResponse(403, { error: "Registration requests must come from this website." });
     }
 
     const contentLength = Number(request.headers.get("content-length") ?? "0");

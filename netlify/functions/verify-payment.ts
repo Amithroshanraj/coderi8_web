@@ -11,6 +11,7 @@ import {
   WEBINAR_AMOUNT_PAISE,
   WEBINAR_CURRENCY,
 } from "./_shared/webinarState";
+import { isAllowedRequestOrigin } from "./_shared/requestOrigin";
 
 export type RazorpayPayment = {
   id: string;
@@ -116,15 +117,8 @@ export function verifyPaymentHandler(dependencies: VerificationDependencies) {
     if (request.method !== "POST") {
       return jsonResponse(405, { error: "Use POST to verify a payment." });
     }
-    const origin = request.headers.get("origin");
-    if (origin) {
-      try {
-        if (new URL(origin).origin !== new URL(request.url).origin) {
-          return jsonResponse(403, { error: "Payment requests must come from this website." });
-        }
-      } catch {
-        return jsonResponse(403, { error: "Payment requests must come from this website." });
-      }
+    if (!isAllowedRequestOrigin(request)) {
+      return jsonResponse(403, { error: "Payment requests must come from this website." });
     }
     if (!dependencies.secret) {
       return jsonResponse(503, { error: "Payment verification is temporarily unavailable." });

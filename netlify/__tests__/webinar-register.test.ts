@@ -205,6 +205,29 @@ describe("webinar registration function", () => {
     expect(crossOrigin.status).toBe(403);
   });
 
+  it("allows an explicitly configured origin behind a local proxy", async () => {
+    const { handler } = createHarness();
+    const previousAllowedOrigins = process.env.WEB_ALLOWED_ORIGINS;
+    process.env.WEB_ALLOWED_ORIGINS = "https://arab-home-lending-entry.trycloudflare.com";
+    try {
+      const response = await handler(new Request("http://localhost:65074/api/webinar-register", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "https://arab-home-lending-entry.trycloudflare.com",
+        },
+        body: JSON.stringify(payload()),
+      }), { ip: "192.0.2.10" });
+      expect(response.status).toBe(201);
+    } finally {
+      if (previousAllowedOrigins === undefined) {
+        delete process.env.WEB_ALLOWED_ORIGINS;
+      } else {
+        process.env.WEB_ALLOWED_ORIGINS = previousAllowedOrigins;
+      }
+    }
+  });
+
   it("returns only configured webinar IDs", () => {
     expect(webinars.map((webinar) => webinar.id)).toEqual(["WEB005"]);
   });

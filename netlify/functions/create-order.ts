@@ -13,6 +13,7 @@ import {
   WEBINAR_AMOUNT_PAISE,
   WEBINAR_CURRENCY,
 } from "./_shared/webinarState";
+import { isAllowedRequestOrigin } from "./_shared/requestOrigin";
 
 const courses = {
   "python-programming": { name: "Python Programming", amount: 99_900 },
@@ -61,6 +62,22 @@ async function readJson(request: Request) {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function getSafeErrorDetails(error: unknown) {
+  const details: { code: string; statusCode?: number } = { code: "UNEXPECTED_ERROR" };
+  if (error instanceof Error && /^[A-Z0-9_]+$/.test(error.message)) {
+    details.code = error.message;
+  }
+  if (isRecord(error)) {
+    if (typeof error.code === "string" && /^[A-Z0-9_]+$/.test(error.code)) {
+      details.code = error.code;
+    }
+    if (typeof error.statusCode === "number" && Number.isInteger(error.statusCode)) {
+      details.statusCode = error.statusCode;
+    }
+  }
+  return details;
 }
 
 async function ensureOrderIndex(
@@ -181,21 +198,28 @@ async function startWebinarOrder(
       currency: updated.currency,
     });
   } catch (error) {
-    const statusCode = isRecord(error) && "statusCode" in error ? error.statusCode : undefined;
-    if (statusCode === 401) {
+    const errorDetails = getSafeErrorDetails(error);
+    console.error("Razorpay webinar order creation failed", errorDetails);
+    if (errorDetails.statusCode === 401) {
       return jsonResponse(401, { error: "Razorpay credentials were rejected." });
     }
-    console.error("Razorpay webinar order creation failed");
-    const current = await getRegistration(dependencies.store, registrationId).catch(() => null);
-    if (current?.record.orderCreationLeaseUntil) {
-      await dependencies.store.set(
-        registrationKey(registrationId),
-        JSON.stringify({
-          ...current.record,
-          orderCreationLeaseUntil: 0,
-          updatedAt: current.record.updatedAt,
-        }),
-        { onlyIfMatch: current.etag ?? "" },
+    try {
+      const current = await getRegistration(dependencies.store, registrationId);
+      if (current?.record.orderCreationLeaseUntil) {
+        await dependencies.store.set(
+          registrationKey(registrationId),
+          JSON.stringify({
+            ...current.record,
+            orderCreationLeaseUntil: 0,
+            updatedAt: current.record.updatedAt,
+          }),
+          { onlyIfMatch: current.etag ?? "" },
+        );
+      }
+    } catch (cleanupError) {
+      console.error(
+        "Webinar order-creation lease cleanup failed",
+        getSafeErrorDetails(cleanupError),
       );
     }
     return jsonResponse(500, { error: "We could not create your webinar payment. Please retry." });
@@ -207,15 +231,8 @@ export function createOrderHandler(dependencies: HandlerDependencies) {
     if (request.method !== "POST") {
       return jsonResponse(405, { error: "Use POST to create an order." });
     }
-    const origin = request.headers.get("origin");
-    if (origin) {
-      try {
-        if (new URL(origin).origin !== new URL(request.url).origin) {
-          return jsonResponse(403, { error: "Payment requests must come from this website." });
-        }
-      } catch {
-        return jsonResponse(403, { error: "Payment requests must come from this website." });
-      }
+    if (!isAllowedRequestOrigin(request)) {
+      return jsonResponse(403, { error: "Payment requests must come from this website." });
     }
     if (!dependencies.env.RAZORPAY_KEY_ID || !dependencies.env.RAZORPAY_KEY_SECRET) {
       return jsonResponse(503, { error: "Checkout is temporarily unavailable." });
@@ -274,11 +291,11 @@ export function createOrderHandler(dependencies: HandlerDependencies) {
         currency: order.currency,
       });
     } catch (error) {
-      const statusCode = isRecord(error) && "statusCode" in error ? error.statusCode : undefined;
-      if (statusCode === 401) {
+      const errorDetails = getSafeErrorDetails(error);
+      console.error("Razorpay order creation failed", errorDetails);
+      if (errorDetails.statusCode === 401) {
         return jsonResponse(401, { error: "Razorpay credentials were rejected." });
       }
-      console.error("Razorpay order creation failed");
       return jsonResponse(500, { error: "We could not create your payment order. Please try again." });
     }
   };

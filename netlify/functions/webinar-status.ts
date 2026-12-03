@@ -8,6 +8,7 @@ import {
   WEBINAR_AMOUNT_PAISE,
   WEBINAR_CURRENCY,
 } from "./_shared/webinarState";
+import { isAllowedRequestOrigin } from "./_shared/requestOrigin";
 import {
   fetchPaymentAndOrder,
   type RazorpayOrder,
@@ -52,15 +53,8 @@ export function webinarStatusHandler(dependencies: VerificationDependencies) {
     if (request.method !== "POST") {
       return jsonResponse(405, { error: "Use POST to check registration status." });
     }
-    const origin = request.headers.get("origin");
-    if (origin) {
-      try {
-        if (new URL(origin).origin !== new URL(request.url).origin) {
-          return jsonResponse(403, { error: "Registration status requests must come from this website." });
-        }
-      } catch {
-        return jsonResponse(403, { error: "Registration status requests must come from this website." });
-      }
+    if (!isAllowedRequestOrigin(request)) {
+      return jsonResponse(403, { error: "Registration status requests must come from this website." });
     }
     if (!dependencies.store) {
       return jsonResponse(503, { error: "Registration status is temporarily unavailable." });

@@ -232,6 +232,55 @@ describe("Razorpay functions", () => {
     expect(saved.orderCreationLeaseUntil).toBe(0);
   });
 
+  it("returns a controlled error and logs only safe details when order creation and lease cleanup fail", async () => {
+    class CleanupFailingStore extends MemoryStore {
+      setCalls = 0;
+
+      override async set(
+        key: string,
+        value: string,
+        options: { onlyIfNew?: boolean; onlyIfMatch?: string } = {},
+      ) {
+        this.setCalls += 1;
+        if (this.setCalls === 3) {
+          throw Object.assign(new Error("private storage detail"), { code: "BLOB_WRITE_FAILED" });
+        }
+        return super.set(key, value, options);
+      }
+    }
+
+    const store = new CleanupFailingStore();
+    await store.set(
+      `registration:${registrationId}`,
+      JSON.stringify(registration({ razorpayOrderId: null })),
+      { onlyIfNew: true },
+    );
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
+    const response = await createOrderHandler({
+      env: credentials,
+      store,
+      createOrder: async () => {
+        throw Object.assign(new Error("private provider detail"), {
+          code: "RAZORPAY_TEMPORARY_FAILURE",
+          statusCode: 502,
+        });
+      },
+    })(request("/api/create-order", {
+      productType: "webinar",
+      registrationId,
+      accessToken,
+    }));
+
+    expect(response.status).toBe(500);
+    expect(errorLog.mock.calls).toEqual([
+      ["Razorpay webinar order creation failed", {
+        code: "RAZORPAY_TEMPORARY_FAILURE",
+        statusCode: 502,
+      }],
+      ["Webinar order-creation lease cleanup failed", { code: "BLOB_WRITE_FAILED" }],
+    ]);
+  });
+
   it("rejects a registration without its unguessable access token", async () => {
     const store = new MemoryStore();
     await store.set(`registration:${registrationId}`, JSON.stringify(registration()), { onlyIfNew: true });

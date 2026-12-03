@@ -15,6 +15,7 @@ import {
   type RazorpayPayment,
   type VerificationDependencies,
 } from "./verify-payment";
+import { isAllowedRequestOrigin } from "./_shared/requestOrigin";
 
 const jsonResponse = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), {
@@ -34,15 +35,8 @@ export function webinarPaymentFailedHandler(dependencies: VerificationDependenci
     if (request.method !== "POST") {
       return jsonResponse(405, { error: "Use POST to record a payment failure." });
     }
-    const origin = request.headers.get("origin");
-    if (origin) {
-      try {
-        if (new URL(origin).origin !== new URL(request.url).origin) {
-          return jsonResponse(403, { error: "Payment requests must come from this website." });
-        }
-      } catch {
-        return jsonResponse(403, { error: "Payment requests must come from this website." });
-      }
+    if (!isAllowedRequestOrigin(request)) {
+      return jsonResponse(403, { error: "Payment requests must come from this website." });
     }
     if (!dependencies.secret || !dependencies.store) {
       return jsonResponse(503, { error: "Payment status is temporarily unavailable." });
