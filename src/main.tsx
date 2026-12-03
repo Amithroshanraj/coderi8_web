@@ -12,6 +12,7 @@ import Internship from "./pages/Internship";
 import Projects from "./pages/Projects";
 import Contact from "./pages/Contact";
 import WebinarRegistration from "./pages/WebinarRegistration";
+import WebinarSuccess from "./pages/WebinarSuccess";
 import NotFound from "./pages/NotFound";
 import "./index.css";
 
@@ -29,6 +30,7 @@ const router = createBrowserRouter(
 				{ path: "projects", element: <Projects /> },
 				{ path: "contact", element: <Contact /> },
 				{ path: "webinar-registration", element: <WebinarRegistration /> },
+				{ path: "webinar-registration/success", element: <WebinarSuccess /> },
 				{ path: "*", element: <NotFound /> },
 			],
 		},

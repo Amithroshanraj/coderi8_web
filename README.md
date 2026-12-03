@@ -50,111 +50,43 @@ This project is built with:
 - shadcn-ui
 - Tailwind CSS
 
-## How can I deploy this project?
+## Deployment
 
-This project can be deployed to various platforms including Vercel, Netlify, or Cloudflare Pages.
+The production workflow requires Netlify Functions and Netlify Blobs; a static Vite host alone cannot process registrations or payments.
 
-## Webinar registration setup
+## Webinar registration and paid enrollment
 
-The common registration page is `/webinar-registration`; the permanent public URL `/register` redirects there. Its form calls a same-origin Netlify Function, which validates the request and forwards it server-to-server to the deployed Google Apps Script web app. The function follows Google's redirects and only reports success after Apps Script returns JSON confirming the exact registration ID and webinar ID. Netlify Blobs provides per-IP rate limiting and retry/idempotency state. A static Vite host alone cannot run this function; production hosting must support the Netlify Functions and Blobs APIs.
+The public registration page is `/webinar-registration`; `/register` redirects there. Students provide their name, email, 10-digit Indian mobile number, college, department, degree, academic year, and selected webinar. The server validates these values and stores the PENDING registration in the existing `webinar-registration-state` Netlify Blobs store. Per-registration conditional writes prevent duplicate email + webinar registrations; a month-based index supports future authorized exports. The existing Apps Script source and historical spreadsheet are retained unchanged and are not called by the live webinar flow.
 
-## Razorpay checkout
+The student then pays ₹149 through the existing Razorpay Checkout integration. `/api/create-order` ignores client-supplied prices and creates a 14,900-paise INR order with the registration ID in its server-side notes. The order ID is indexed in Blobs for webhook recovery. `/api/verify-payment` checks the Razorpay signature and fetches both the order and payment from Razorpay; it confirms the order ID, registration notes, amount, INR currency, and captured status before recording PAID in Netlify Blobs.
 
-Course cards offer a monthly Razorpay checkout. The browser sends the course ID (not a price) to `/api/create-order`; the Netlify Function selects the monthly amount from its server-side catalog and creates the Razorpay order. The checkout callback is verified at `/api/verify-payment` using the server-side key secret. A valid signature confirms the callback only; this project does not persist payment state or enrollments.
+Razorpay's `/api/razorpay-webhook` endpoint verifies the HMAC signature over the raw request body, fetches the payment and order from Razorpay, checks their amount, currency, registration notes and status, then updates Blobs with compare-and-swap writes. Repeated events are idempotent, and a captured event can recover payment confirmation if the browser verification request fails.
 
-For local development, set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` for Netlify Functions and `VITE_RAZORPAY_KEY_ID` for the public checkout key in `.env`. The Vite-prefixed value is public; never prefix the key secret with `VITE_`. In production, add these environment variables in Netlify's site configuration. Run `npx netlify-cli dev` so the Vite site and serverless functions are served together. Razorpay test credentials and test payment methods can be used to exercise the checkout.
+`/webinar-registration/success` requires the registration's session token and calls `/api/webinar-status` on every visit, including refresh. The status endpoint rechecks the Razorpay order/payment server-side and returns the WhatsApp invite only for a PAID registration. The invitation URL is read server-side from `WHATSAPP_COMMUNITY_URL`, without a Vite client prefix, and is not returned before payment confirmation. Invitation links can still be forwarded, so they are not an access-control mechanism.
 
-### Local development
+Failed payments are recorded only after the backend confirms the failed status with Razorpay. Cancelled or interrupted checkout leaves the registration PENDING and preserves the student's session so payment can be retried without re-entering details. Registration and payment APIs use bounded request sizes, validation, per-IP rate limiting for registration creation, high-entropy access tokens, idempotency locks, and compare-and-swap updates.
 
-1. Copy `.env.example` to `.env` and set the server-side secrets described below. Never commit `.env`; only `.env.example` belongs in Git.
+There is no in-app admin dashboard or public student-list/CSV endpoint. Registration index keys use the `registration-index:YYYY-MM:` prefix for future authorized export tooling. The historical Google Sheet is not migrated, queried, or modified by this implementation.
+
+## Razorpay and Netlify environment
+
+Configure these values in Netlify's **Site configuration → Environment variables**, with the Function runtime enabled for server-side values:
+
+- `RAZORPAY_KEY_ID`: Razorpay key ID.
+- `RAZORPAY_KEY_SECRET`: server-only Razorpay secret. Never use a `VITE_` prefix.
+- `RAZORPAY_WEBHOOK_SECRET`: server-only secret configured for the Razorpay webhook endpoint.
+- `VITE_RAZORPAY_KEY_ID`: public key ID used by Razorpay Checkout.
+- `WHATSAPP_COMMUNITY_URL`: server-only official CodeRi8 invitation URL; the server returns it only after confirming PAID status.
+- `WEBINAR_IDEMPOTENCY_SECRET`: random secret of at least 32 characters.
+
+Configure Razorpay webhooks for `payment.captured` and `payment.failed`, pointing to `https://<your-site>/api/razorpay-webhook`. The webhook secret in Razorpay must match `RAZORPAY_WEBHOOK_SECRET` in Netlify. Keep `WEBINAR_IDEMPOTENCY_SECRET` stable; it is also used to derive unique registration keys. Keep the `.env` file private; `.env.example` contains names and non-secret setup placeholders only. `CodeRi8_Webinar_Registration_Complete.gs` remains as an untouched historical archive; no Apps Script or spreadsheet configuration is required for the current runtime.
+
+## Local development and testing
+
+1. Copy `.env.example` to `.env` and set staging-only credentials and secrets.
 2. Run `npm ci`.
-3. Run `npx netlify-cli dev` and open the local URL printed by Netlify (usually `http://localhost:8888`). This serves the Vite site and its functions together.
-4. Run `npm run test`, `npm run lint`, and `npm run build` to validate changes. Automated tests use mocked Apps Script and storage; they do not contact Google.
+3. Run `npx netlify-cli dev` and open the local Netlify URL (usually `http://localhost:8888`).
+4. Run `npm test`, `npm run lint`, and `npm run build`.
+5. Use Razorpay Test Mode and a non-production Netlify site/store for end-to-end testing.
 
-Do not manually submit test/student data to the production Apps Script deployment; it is connected to the real spreadsheet. Use a separate test deployment and test spreadsheet for end-to-end testing. The four webinar IDs are `WEB001` (Artificial Intelligence), `WEB002` (Python Programming), `WEB003` (Java Programming), and `WEB004` (Web Development).
-
-### Apps Script connection
-
-An earlier read-only GET check of the configured Apps Script URL returned `{"service":"CodeRi8 Webinar Registration","status":"ready"}`. No registration POST was sent to the live deployment, so the live sheet write contract and column headers are not verified.
-
-Configure these server-side values in local `.env` and in Netlify's **Site configuration → Environment variables**, available to Functions:
-
-- `WEBINAR_APPS_SCRIPT_URL`: the deployed URL ending in `/exec`. The current URL is in `.env.example`.
-- `WEBINAR_IDEMPOTENCY_SECRET`: a random secret of at least 32 characters; generate one locally with `openssl rand -hex 32`.
-- `WEBINAR_APPS_SCRIPT_HMAC_SECRET`: a different random secret of at least 32 characters, also generated locally with `openssl rand -hex 32`. Set this same value as the Apps Script Script Property `WEBINAR_HMAC_SECRET`.
-
-Set the `WEBINAR_IDEMPOTENCY_SECRET` value as the Apps Script Script Property of the same name as well. In Apps Script, open **Project Settings → Script Properties → Add script property**; set `WEBINAR_HMAC_SECRET` to the HMAC secret and `WEBINAR_IDEMPOTENCY_SECRET` to the matching idempotency secret. These secrets must match Netlify exactly. Do not add `VITE_` to any of these names. The website browser calls only `/.netlify/functions/webinar-register`; it does not receive the Apps Script URL or either secret from a frontend variable.
-
-#### Required Apps Script POST/response and sheet contract
-
-The source implementation is [`CodeRi8_Webinar_Registration_Complete.gs`](./CodeRi8_Webinar_Registration_Complete.gs). It is not automatically synchronized with or deployed to the URL in the Netlify environment. Deploy it first as a **separate staging Apps Script project** bound to a separate test spreadsheet; do not point staging Netlify variables or a local `.env` at the production deployment.
-
-For each Apps Script project, set these Script Properties under **Project Settings → Script Properties**:
-
-- `WEBINAR_HMAC_SECRET`: the matching environment's `WEBINAR_APPS_SCRIPT_HMAC_SECRET`.
-- `WEBINAR_IDEMPOTENCY_SECRET`: the matching environment's `WEBINAR_IDEMPOTENCY_SECRET`.
-- `WEBINAR_SPREADSHEET_ID`: the ID of that environment's spreadsheet.
-
-Use independently generated secrets for staging and production, and synchronize each pair only within its matching environment. Never put secret values in this source file, browser variables, or committed configuration. Create a `Registrations` sheet in the test spreadsheet with the exact 11 headers below before deploying. The script rejects a missing sheet or mismatched headers; it does not create, clear, or repair a sheet.
-
-The function sends a JSON POST with server-generated `requestTimestamp`, `registrationId`, and `registrationDate`; an idempotency key; normalized student details; and a lowercase-hex HMAC-SHA256 `signature`. The payload has both the existing integration fields (`college`, `department`, `yearOfStudy`, and `webinarId`) and explicit sheet fields (`studentCategory`, `schoolCollegeName`, `classDegreeAndYear`, and `selectedWebinar`). The sheet fields are derived on the server, not accepted as independent user input. `registrationDate` is the server timestamp in ISO-8601 UTC.
-
-The `Registrations` sheet must use these columns, in this exact order:
-
-1. Registration ID
-2. Registration Date and Time
-3. Student Name
-4. Email
-5. Phone Number
-6. Student Category
-7. School/College Name
-8. Class/Degree and Year
-9. Selected Webinar
-10. Consent
-11. Registration Status
-
-Apps Script must append a new row without clearing or overwriting existing rows. Map `consent` to `"Yes"` only after validating it, and write `"Registered"` for the status only after the row is saved. Keep the existing `webinarId` in the response for confirmation and group selection. Do not enable live submissions until the sheet headers, append behavior, validation, and retry behavior are verified using a separate test deployment and spreadsheet.
-
-The signed value is `JSON.stringify()` of this array, in exactly this order: request timestamp, registration ID, idempotency key, registration date, full name, normalized email, mobile, college, college source ID (empty string when absent), department, year of study, webinar ID, consent, student category, school/college name, class/degree and year, selected webinar name. The Apps Script source calculates the same signature using `WEBINAR_HMAC_SECRET`, validates that the registration ID is derived from the signed idempotency key and `WEBINAR_IDEMPOTENCY_SECRET`, and rejects invalid or stale timestamps before writing. Its `doPost(e)` parses the JSON in `e.postData.contents` and returns JSON like:
-
-```json
-{
-  "success": true,
-  "registrationId": "WR-...",
-  "webinarId": "WEB001"
-}
-```
-
-The success response must only be returned after the row is saved or the same `registrationId` is confirmed as already saved. The Netlify Function follows the Apps Script ContentService redirect server-side, then checks HTTP success, JSON shape, registration ID, and webinar ID. HTML errors, redirects that do not resolve to JSON, and incomplete or mismatched confirmations are failures; the page will not reveal a WhatsApp link. The checked-in source is not deployed automatically, and its contract with the configured deployment has not been verified.
-
-### Safe staging verification
-
-1. Create a new test spreadsheet and Apps Script project/deployment, configure the properties above with **staging-only** secrets, and copy/deploy the checked-in `.gs` source.
-2. Point only a staging Netlify site (or local Netlify environment) at the staging `/exec` URL and staging secret values. Never use the production spreadsheet/deployment for test submissions.
-3. Submit test entries for `WEB001` through `WEB004`; inspect that each exact timestamp and all 11 fields are correct. Also test invalid signature/webinar, missing fields, repeat submission, a timeout after write, and a deliberate sheet write failure; verify no retry creates a second row.
-4. Check `/register` resolves to `/webinar-registration` and the configured permanent redirect is a `301`. Confirm no invitation URL is returned for any failed/unconfirmed registration.
-5. Run `npm test`, `npm run lint`, `npx tsc --noEmit -p tsconfig.app.json`, and `npm run build`.
-
-The Apps Script contract tests execute the source against mocked Apps Script spreadsheet/lock services; they do not create a real sheet row or verify a deployed script. No staging spreadsheet or staging Apps Script deployment is configured in this checkout, so the tests here are not a substitute for manual staging checks. Do not enable public registrations until the actual staging rows and redirect behavior have been verified.
-
-### College directory
-
-The selector is ready to search verified entries from `src/lib/webinarCatalog.ts`, and the manual-entry option supports school or college names. As checked on 2026-10-13, the Tamil Nadu Directorate of Collegiate Education college page, AISHE portal, and UGC website did not provide a machine-readable college dataset with verifiable identifiers that could be responsibly loaded here. No college names are fabricated or presented as an official complete list. Add records only after confirming their source and permitted reuse; each record needs an official ID and exact name. Coverage will remain limited until such data is available.
-
-### Storage and retries
-
-Registration IDs are generated server-side. The handler validates and normalizes every submitted field, validates webinar IDs against the fixed catalog, rate-limits requests by a hashed client IP, and uses persistent idempotency state for retries. For safe recovery after a timed-out Apps Script response, `doPost` uses a script lock and checks the sheet for the same `registrationId` before appending. Exactly-once storage is not promised. A registration is never shown as successful unless Apps Script confirms the saved ID and webinar. The Apps Script currently does not enforce a separate duplicate policy for normalized email + webinar ID.
-
-Only the WhatsApp group URL selected by the validated webinar ID is returned after a confirmed save. Group invitation URLs can be forwarded and should not be treated as an access-control mechanism.
-
-### Public endpoint abuse risks — review before launch
-
-The Apps Script web app is publicly reachable. Its URL is not a password; callers without the shared HMAC secret are rejected, but a fake browser form submission routed through Netlify does not prove a real student's identity.
-
-Review these remaining abuse controls:
-
-1. Decide and enforce a duplicate policy, such as one registration per normalized email address and webinar, if desired.
-2. Consider server-verified CAPTCHA/Turnstile or equivalent, plus per-email throttling. Keep verification secrets out of the browser.
-3. Monitor Apps Script/Sheets quotas and abuse patterns, and provide a way to revoke/rotate the deployment or shared secret.
-
-The Netlify proxy rate-limits requests routed through the website, and Apps Script verifies the signed server-to-server payload and its freshness. Neither mechanism blocks all spam routed through the website.
+Automated tests mock Razorpay and Netlify Blobs; they do not contact production services. Before launch, test successful, failed, and cancelled payments; invalid signatures and mismatched amounts; duplicate webhook events; retry after failure; refreshing `/webinar-registration/success`; and opening that route without a paid session. Verify the configured invite is absent from pending/failed responses. This workspace has no Netlify CLI installed, so production environment variables and deployment must be verified in the Netlify dashboard.

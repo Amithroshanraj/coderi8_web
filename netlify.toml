@@ -7,6 +7,21 @@
   NPM_FLAGS = "--include=dev"
 
 [[redirects]]
+  from = "/api/webinar-register"
+  to = "/.netlify/functions/webinar-register"
+  status = 200
+
+[[redirects]]
+  from = "/api/webinar-status"
+  to = "/.netlify/functions/webinar-status"
+  status = 200
+
+[[redirects]]
+  from = "/api/webinar-payment-failed"
+  to = "/.netlify/functions/webinar-payment-failed"
+  status = 200
+
+[[redirects]]
   from = "/api/create-order"
   to = "/.netlify/functions/create-order"
   status = 200
@@ -14,6 +29,11 @@
 [[redirects]]
   from = "/api/verify-payment"
   to = "/.netlify/functions/verify-payment"
+  status = 200
+
+[[redirects]]
+  from = "/api/razorpay-webhook"
+  to = "/.netlify/functions/razorpay-webhook"
   status = 200
 
 [[redirects]]

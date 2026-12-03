@@ -1,45 +1,38 @@
 import { getStore } from "@netlify/blobs";
 import type { Context } from "@netlify/functions";
-import { createHmac, createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import {
-  collegeDirectory,
   validateRegistration,
   type NormalizedRegistration,
   type WebinarId,
   webinars,
 } from "../../src/lib/webinarCatalog";
-import { webinarGroups } from "./_shared/webinarGroups";
+import {
+  ensureIndexEntry,
+  hashAccessToken,
+  registrationIndexKey,
+  registrationKey,
+  type RegistrationStore,
+  type WebinarRegistrationRecord,
+  WEBINAR_AMOUNT_PAISE,
+  WEBINAR_CURRENCY,
+} from "./_shared/webinarState";
 
-type StoreRecord = {
-  data: string;
-  etag?: string;
-};
-
-type StateStore = {
-  getWithMetadata: (key: string) => Promise<StoreRecord | null>;
-  set: (
-    key: string,
-    value: string,
-    options: { onlyIfNew?: boolean; onlyIfMatch?: string },
-  ) => Promise<{ modified: boolean; etag?: string }>;
-};
+type StateStore = RegistrationStore;
 
 type SavedRegistration = {
   state: "saved";
   fingerprint: string;
-  response: { registrationId: string; webinarId: WebinarId; whatsappGroupUrl: string };
+  response: { registrationId: string; webinarId: WebinarId; paymentStatus: "PENDING" };
 };
-
 type ProcessingRegistration = {
   state: "processing";
   fingerprint: string;
   leaseUntil: number;
 };
-
 type RegistrationState = SavedRegistration | ProcessingRegistration;
 
 type HandlerDependencies = {
-  postRegistration: (url: string, body: Record<string, unknown>) => Promise<Record<string, unknown>>;
   store: StateStore;
   env: Record<string, string | undefined>;
   now?: () => Date;
@@ -49,97 +42,26 @@ const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 const RATE_LIMIT_MAX = 5;
 const LOCK_LEASE_MS = 2 * 60 * 1000;
 const MAX_BODY_BYTES = 8 * 1024;
-const MAX_APPS_SCRIPT_RESPONSE_BYTES = 8 * 1024;
 
 const jsonResponse = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+    },
   });
 
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
 
 function requiredConfig(env: Record<string, string | undefined>) {
-  const appsScriptUrl = env.WEBINAR_APPS_SCRIPT_URL?.trim();
   const idempotencySecret = env.WEBINAR_IDEMPOTENCY_SECRET;
-  const hmacSecret = env.WEBINAR_APPS_SCRIPT_HMAC_SECRET;
-
-  if (!appsScriptUrl || !/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(appsScriptUrl)) {
-    return null;
-  }
-  if (
-    !idempotencySecret ||
-    idempotencySecret.length < 32 ||
-    !hmacSecret ||
-    hmacSecret.length < 32 ||
-    hmacSecret === idempotencySecret
-  ) {
-    return null;
-  }
-
-  return { appsScriptUrl, idempotencySecret, hmacSecret };
+  return idempotencySecret && idempotencySecret.length >= 32 ? idempotencySecret : null;
 }
 
-function createRegistrationId(secret: string, idempotencyKey: string) {
-  return `WR-${createHmac("sha256", secret).update(idempotencyKey).digest("hex").slice(0, 24).toUpperCase()}`;
-}
-
-export function signAppsScriptRequest(
-  payload: Record<string, unknown>,
-  secret: string,
-) {
-  const signedValues = [
-    payload.requestTimestamp,
-    payload.registrationId,
-    payload.idempotencyKey,
-    payload.registrationDate,
-    payload.fullName,
-    payload.email,
-    payload.mobile,
-    payload.college,
-    payload.collegeSourceId == null ? "" : payload.collegeSourceId,
-    payload.department,
-    payload.yearOfStudy,
-    payload.webinarId,
-    payload.consent,
-    payload.studentCategory,
-    payload.schoolCollegeName,
-    payload.classDegreeAndYear,
-    payload.selectedWebinar,
-  ];
-
-  return createHmac("sha256", secret)
-    .update(JSON.stringify(signedValues), "utf8")
-    .digest("hex");
-}
-
-export async function postToAppsScript(
-  url: string,
-  body: Record<string, unknown>,
-): Promise<Record<string, unknown>> {
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-    redirect: "follow",
-    signal: AbortSignal.timeout(15_000),
-  });
-  const text = await response.text();
-  if (new TextEncoder().encode(text).byteLength > MAX_APPS_SCRIPT_RESPONSE_BYTES) {
-    throw new Error("APPS_SCRIPT_RESPONSE_TOO_LARGE");
-  }
-  if (!response.ok) throw new Error("APPS_SCRIPT_HTTP_ERROR");
-
-  let result: unknown;
-  try {
-    result = JSON.parse(text);
-  } catch {
-    throw new Error("APPS_SCRIPT_INVALID_RESPONSE");
-  }
-  if (typeof result !== "object" || result === null) {
-    throw new Error("APPS_SCRIPT_INVALID_RESPONSE");
-  }
-  return result as Record<string, unknown>;
+function createRegistrationId(secret: string, registration: NormalizedRegistration) {
+  const uniqueStudentKey = `${registration.webinarId}\u0000${registration.email.toLowerCase()}`;
+  return `WR-${createHmac("sha256", secret).update(uniqueStudentKey).digest("hex").slice(0, 24).toUpperCase()}`;
 }
 
 async function claimIdempotency(
@@ -153,7 +75,6 @@ async function claimIdempotency(
     fingerprint,
     leaseUntil: now + LOCK_LEASE_MS,
   };
-
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const existing = await store.getWithMetadata(key);
     if (!existing) {
@@ -168,24 +89,24 @@ async function claimIdempotency(
     } catch {
       throw new Error("IDEMPOTENCY_STATE_INVALID");
     }
-
-    if (state.fingerprint !== fingerprint) {
-      throw new Error("IDEMPOTENCY_CONFLICT");
-    }
+    if (state.fingerprint !== fingerprint) throw new Error("IDEMPOTENCY_CONFLICT");
     if (state.state === "saved") return { claimed: false, saved: state.response };
     if (state.leaseUntil > now) return { claimed: false, inProgress: true };
     if (!existing.etag) throw new Error("IDEMPOTENCY_STATE_INVALID");
-
     const replaced = await store.set(key, JSON.stringify(processing), {
       onlyIfMatch: existing.etag,
     });
     if (replaced.modified) return { claimed: true, etag: replaced.etag };
   }
-
   return { claimed: false, inProgress: true };
 }
 
-async function enforceRateLimit(store: StateStore, ip: string, secret: string, now: number) {
+async function enforceRateLimit(
+  store: StateStore,
+  ip: string,
+  secret: string,
+  now: number,
+) {
   const key = `rate:${createHmac("sha256", secret).update(ip).digest("hex")}`;
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const existing = await store.getWithMetadata(key);
@@ -202,7 +123,6 @@ async function enforceRateLimit(store: StateStore, ip: string, secret: string, n
     if (count >= RATE_LIMIT_MAX) {
       return Math.max(1, Math.ceil((windowStart + RATE_LIMIT_WINDOW_MS - now) / 1000));
     }
-
     const next = JSON.stringify({ count: count + 1, windowStart });
     const result = existing
       ? await store.set(key, next, { onlyIfMatch: existing.etag })
@@ -219,13 +139,12 @@ function getFingerprint(registration: NormalizedRegistration) {
 
 export function createRegistrationHandler(dependencies: HandlerDependencies) {
   const now = dependencies.now ?? (() => new Date());
-  const secret = dependencies.env.WEBINAR_IDEMPOTENCY_SECRET;
+  const secret = requiredConfig(dependencies.env);
 
   return async (request: Request, context?: Pick<Context, "ip">) => {
     if (request.method !== "POST") {
       return jsonResponse(405, { error: "Use POST to submit a registration." });
     }
-
     const origin = request.headers.get("origin");
     if (origin) {
       try {
@@ -241,9 +160,7 @@ export function createRegistrationHandler(dependencies: HandlerDependencies) {
     if (contentLength > MAX_BODY_BYTES) {
       return jsonResponse(413, { error: "The submitted form is too large." });
     }
-
-    const config = requiredConfig(dependencies.env);
-    if (!config || !secret) {
+    if (!secret) {
       return jsonResponse(503, {
         error: "Registration is temporarily unavailable because server setup is incomplete.",
         retryable: false,
@@ -283,8 +200,8 @@ export function createRegistrationHandler(dependencies: HandlerDependencies) {
       return jsonResponse(400, { error: "The form data could not be read." });
     }
 
-    const validation = validateRegistration(body, collegeDirectory.colleges);
-    if (!validation.valid) {
+    const validation = validateRegistration(body);
+    if (validation.valid === false) {
       return jsonResponse(400, {
         error: "Please correct the highlighted fields and try again.",
         fieldErrors: validation.errors,
@@ -292,7 +209,7 @@ export function createRegistrationHandler(dependencies: HandlerDependencies) {
     }
 
     const registration = validation.value;
-    const registrationId = createRegistrationId(secret, registration.idempotencyKey);
+    const registrationId = createRegistrationId(secret, registration);
     const stateKey = `submission:${hash(registration.idempotencyKey)}`;
     const fingerprint = getFingerprint(registration);
     let claim;
@@ -317,9 +234,7 @@ export function createRegistrationHandler(dependencies: HandlerDependencies) {
       });
     }
 
-    if (claim.saved) {
-      return jsonResponse(200, { ...claim.saved, replayed: true });
-    }
+    if (claim.saved) return jsonResponse(200, { ...claim.saved, replayed: true });
     if (!claim.claimed) {
       return jsonResponse(409, {
         error: "This registration is still being processed. Please retry in a few seconds.",
@@ -327,68 +242,98 @@ export function createRegistrationHandler(dependencies: HandlerDependencies) {
       });
     }
 
+    const releaseClaim = async () => {
+      if (!claim.etag) return;
+      try {
+        await dependencies.store.set(
+          stateKey,
+          JSON.stringify({ state: "processing", fingerprint, leaseUntil: 0 }),
+          { onlyIfMatch: claim.etag },
+        );
+      } catch {
+        console.error("Unable to release webinar registration retry lock");
+      }
+    };
+
     try {
       const selectedWebinar = webinars.find((webinar) => webinar.id === registration.webinarId);
       if (!selectedWebinar) throw new Error("WEBINAR_NOT_FOUND");
-      const payload: Record<string, unknown> = {
-        requestTimestamp: timestamp.toISOString(),
-        registrationId,
-        idempotencyKey: registration.idempotencyKey,
-        registrationDate: timestamp.toISOString(),
-        fullName: registration.fullName,
-        email: registration.email,
-        mobile: registration.mobile,
-        college: registration.collegeName,
-        collegeSourceId: registration.collegeSourceId,
-        department: registration.department,
-        yearOfStudy: registration.yearOfStudy,
-        webinarId: registration.webinarId,
-        consent: registration.consent,
-        studentCategory: registration.studentCategory,
-        schoolCollegeName: registration.collegeName,
-        classDegreeAndYear: `${registration.department} - ${registration.yearOfStudy}`,
-        selectedWebinar: selectedWebinar.name,
-      };
-      const signedPayload = {
-        ...payload,
-        signature: signAppsScriptRequest(payload, config.hmacSecret),
-      };
-      const appsScriptResult = await dependencies.postRegistration(config.appsScriptUrl, signedPayload);
-
-      if (
-        appsScriptResult.success !== true ||
-        appsScriptResult.registrationId !== registrationId ||
-        appsScriptResult.webinarId !== registration.webinarId
-      ) {
-        throw new Error("APPS_SCRIPT_SAVE_NOT_CONFIRMED");
-      }
-
       const result = {
         registrationId,
         webinarId: registration.webinarId,
-        whatsappGroupUrl: webinarGroups[registration.webinarId],
+        paymentStatus: "PENDING" as const,
       };
-      const savedState: SavedRegistration = { state: "saved", fingerprint, response: result };
+      const record: WebinarRegistrationRecord = {
+        registrationId,
+        accessTokenHash: hashAccessToken(registration.idempotencyKey),
+        fullName: registration.fullName,
+        email: registration.email,
+        mobile: registration.mobile,
+        collegeName: registration.collegeName,
+        department: registration.department,
+        degree: registration.degree,
+        academicYear: registration.academicYear,
+        webinarId: registration.webinarId,
+        webinarName: selectedWebinar.name,
+        amount: WEBINAR_AMOUNT_PAISE,
+        currency: WEBINAR_CURRENCY,
+        paymentStatus: "PENDING",
+        registrationDate: timestamp.toISOString(),
+        razorpayOrderId: null,
+        razorpayPaymentId: null,
+        paymentVerifiedAt: null,
+        orderCreationLeaseUntil: 0,
+        updatedAt: timestamp.toISOString(),
+      };
+
+      const registrationKeyName = registrationKey(registrationId);
+      const stored = await dependencies.store.set(registrationKeyName, JSON.stringify(record), {
+        onlyIfNew: true,
+      });
+      if (!stored.modified) {
+        const existing = await dependencies.store.getWithMetadata(registrationKeyName);
+        const existingRecord = existing
+          ? JSON.parse(existing.data) as WebinarRegistrationRecord
+          : null;
+        if (
+          !existingRecord ||
+          existingRecord.accessTokenHash !== record.accessTokenHash ||
+          existingRecord.fullName !== record.fullName ||
+          existingRecord.email !== record.email ||
+          existingRecord.mobile !== record.mobile ||
+          existingRecord.collegeName !== record.collegeName ||
+          existingRecord.department !== record.department ||
+          existingRecord.degree !== record.degree ||
+          existingRecord.academicYear !== record.academicYear ||
+          existingRecord.webinarId !== record.webinarId
+        ) {
+          await releaseClaim();
+          return jsonResponse(409, {
+            error: "You already have a registration for this webinar. Use its payment retry option.",
+            retryable: false,
+          });
+        }
+      }
+
+      await ensureIndexEntry(
+        dependencies.store,
+        registrationIndexKey(record.registrationDate, registrationId),
+        registrationId,
+      );
+
+      const savedState: SavedRegistration = {
+        state: "saved",
+        fingerprint,
+        response: result,
+      };
       if (!claim.etag) throw new Error("IDEMPOTENCY_LOCK_MISSING_ETAG");
       const completed = await dependencies.store.set(stateKey, JSON.stringify(savedState), {
         onlyIfMatch: claim.etag,
       });
-      if (!completed.modified) {
-        throw new Error("IDEMPOTENCY_LOCK_LOST");
-      }
+      if (!completed.modified) throw new Error("IDEMPOTENCY_LOCK_LOST");
       return jsonResponse(201, result);
-    } catch (error) {
-      if (claim.etag) {
-        try {
-          await dependencies.store.set(
-            stateKey,
-            JSON.stringify({ state: "processing", fingerprint, leaseUntil: 0 } satisfies ProcessingRegistration),
-            { onlyIfMatch: claim.etag },
-          );
-        } catch {
-          console.error("Unable to release webinar registration retry lock");
-        }
-      }
+    } catch {
+      await releaseClaim();
       console.error("Webinar registration storage failed");
       return jsonResponse(503, {
         error: "We could not confirm that your registration was saved. Please retry this form safely.",
@@ -399,15 +344,13 @@ export function createRegistrationHandler(dependencies: HandlerDependencies) {
 }
 
 export default async (request: Request, context: Context) => {
-  const config = requiredConfig(process.env);
-  if (!config) {
+  if (!requiredConfig(process.env)) {
     return jsonResponse(503, {
       error: "Registration is temporarily unavailable because server setup is incomplete.",
       retryable: false,
     });
   }
   const handler = createRegistrationHandler({
-    postRegistration: postToAppsScript,
     store: getStore("webinar-registration-state", { consistency: "strong" }) as StateStore,
     env: process.env,
   });
