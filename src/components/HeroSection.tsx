@@ -92,6 +92,9 @@ export const HeroSection = () => {
             <Button variant="outline-glow" size="xl" asChild>
               <Link to="/contact">Contact Us</Link>
             </Button>
+            <Button variant="outline-glow" size="xl" asChild>
+              <Link to="/webinar-registration">Register for Webinar</Link>
+            </Button>
           </motion.div>
         </div>
       </div>
