@@ -10,3 +10,5 @@ dist/
 *credentials*.json
 *service-account*.json
 *service_account*.json
+*.tsbuildinfo
+vite.config.ts.timestamp-*
