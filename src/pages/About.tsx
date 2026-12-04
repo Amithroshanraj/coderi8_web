@@ -8,21 +8,10 @@ import coFounder from "@/assets/coFounder.jpeg";
 
 const coFounderBiography = [
   [
-    "Akash is the Co-Founder of Coderi8 and a final-year B.E. Mechatronics Engineering student.",
-    "He brings a strong foundation in engineering, technology and strategic problem-solving.",
-    "With a vision for innovation, he focuses on transforming ideas into scalable initiatives.",
+    "Akash is the Co-Founder of CodeRi8 and a final-year B.E. Mechatronics Engineering student with a strong foundation in technology, innovation and strategic problem-solving. He contributes to business development, organizational growth and operational execution. His vision is to bridge the gap between education and industry through practical learning, skill development and meaningful career opportunities."
   ],
-  [
-    "He plays an active role in shaping Coderi8's strategic direction and organizational growth.",
-    "He contributes to business development, platform strategy and operational execution.",
-    "His leadership focuses on team coordination, collaboration and driving shared objectives.",
-  ],
-  [
-    "He is committed to building an education ecosystem aligned with evolving industry demands.",
-    "He advocates practical learning, technological advancement and skill-based development.",
-    "Through Coderi8, he aims to strengthen the connection between education and industry.",
-    "His mission is to create meaningful opportunities that empower the next generation of professionals.",
-  ],
+ 
+
 ];
 
 function CallButton({ name, number }: { name: string; number: string }) {

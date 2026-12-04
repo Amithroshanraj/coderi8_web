@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import tutor1Image from "@/assets/tutor1.jpeg";
+import tutor1Image from "@/assets/tutor1.png";
 import tutor2Image from "@/assets/tutor2.jpeg";
 import tutor3Image from "@/assets/tutor3.jpeg";
 import tutor4Image from "@/assets/tutor4.jpeg";
@@ -7,9 +7,9 @@ import tutor5Image from "@/assets/tutor5.jpeg"
 
 const tutors = [
   {
-    name: "Harshini",
-    role: "SQL Tutor ",
-    description: "Teaches SQL with practical examples, query building, and database problem-solving for confident learners.",
+    name: "Rishikesh Ragav",
+    role: "CyberSecurity Tutor ",
+    description: "Teaches Cybersecurity with practical examples, threat analysis, and security problem-solving for confident learners..",
     image: tutor1Image,
     imagePosition: "50% 20%",
   },
