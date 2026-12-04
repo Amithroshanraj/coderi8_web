@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowUpRight, Linkedin, Target } from "lucide-react";
+import { ArrowUpRight, Linkedin, Phone, Target } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,22 @@ const coFounderBiography = [
     "His mission is to create meaningful opportunities that empower the next generation of professionals.",
   ],
 ];
+
+function CallButton({ name, number }: { name: string; number: string }) {
+  return (
+    <Button
+      asChild
+      size="sm"
+      variant="outline"
+      className="rounded-xl border-primary/30 bg-primary/10 text-foreground shadow-[inset_0_1px_0_hsl(var(--primary)/0.18)] backdrop-blur-sm hover:border-primary/50 hover:bg-primary/20 hover:text-foreground"
+    >
+      <a href={`tel:+91${number}`} aria-label={`Call ${name} at ${number}`}>
+        <Phone aria-hidden="true" className="text-primary" />
+        {number}
+      </a>
+    </Button>
+  );
+}
 
 function LeadershipPortrait({ src, alt, eager = false }: { src: string; alt: string; eager?: boolean }) {
   return (
@@ -80,6 +96,7 @@ const About = () => {
                       <Linkedin aria-hidden="true" />
                     </a>
                   </Button>
+                  <CallButton name="Amith Roshan Raj" number="9344521726" />
                 </div>
               </div>
             </motion.article>
@@ -97,6 +114,9 @@ const About = () => {
                 <p className="mt-4 inline-flex rounded-full border border-primary/25 bg-primary/10 px-4 py-2 text-sm font-semibold text-primary">Co-Founder</p>
                 <div className="mt-5 space-y-4 text-base leading-relaxed text-muted-foreground">
                   {coFounderBiography.map((paragraph) => <p key={paragraph[0]}>{paragraph.join(" ")}</p>)}
+                </div>
+                <div className="mt-6">
+                  <CallButton name="Akash A" number="9600127994" />
                 </div>
               </div>
             </motion.article>
