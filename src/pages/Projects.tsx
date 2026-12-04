@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { Button } from "@/components/ui/button";
 import campConnectImage from "@/assets/p1.jpeg";
 import skillPathImage from "@/assets/p2.jpeg";
 import airsImage from "@/assets/p3.jpeg";
@@ -16,6 +17,7 @@ import nutriFitImage from "@/assets/p4.jpeg";
 import fitLifeImage from "@/assets/p5.jpeg";
 import sosImage from "@/assets/p6.jpeg";
 import studyzerImage from "@/assets/p7.jpeg";
+import spBricknovaImage from "@/assets/sp-bricknova.webp";
 
 const guidedProjects = [
   {
@@ -185,6 +187,33 @@ const Projects = () => {
                 solutions we build for businesses.
               </p>
             </header>
+
+            <section aria-labelledby="business-projects-heading" className="mb-16 sm:mb-20">
+              <h2 id="business-projects-heading" className="mb-6 text-center font-heading text-2xl font-bold sm:text-3xl">
+                Business Projects
+              </h2>
+              <article className="mx-auto grid max-w-5xl items-center overflow-hidden rounded-2xl border border-primary/15 bg-card/80 shadow-lg shadow-black/10 md:grid-cols-[3fr_2fr]">
+                <img
+                  src={spBricknovaImage}
+                  alt="SP Bricknova homepage featuring construction materials and a request-a-quote button"
+                  width={1446}
+                  height={701}
+                  decoding="async"
+                  className="h-auto w-full"
+                />
+                <div className="p-5 sm:p-7">
+                  <h3 className="font-heading text-xl font-bold tracking-tight sm:text-2xl">SP Bricknova</h3>
+                  <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                    A website for a construction materials supplier serving Chennai and surrounding areas, with product information and quote requests.
+                  </p>
+                  <Button asChild className="mt-5">
+                    <a href="https://spbricknova.com/" target="_blank" rel="noopener noreferrer">
+                      Visit Website <span className="sr-only">(opens in a new tab)</span>
+                    </a>
+                  </Button>
+                </div>
+              </article>
+            </section>
 
             <section aria-labelledby="guided-projects-heading">
               <header className="mx-auto mb-8 max-w-2xl text-center sm:mb-10">
