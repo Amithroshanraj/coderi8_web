@@ -13,10 +13,12 @@ const codeLines = [
 
 type InitialLoadingScreenProps = {
   children: ReactNode;
+  afterLoad?: ReactNode;
 };
 
 export const InitialLoadingScreen = ({
   children,
+  afterLoad,
 }: InitialLoadingScreenProps) => {
   const [phase, setPhase] = useState<"loading" | "exiting" | "complete">(
     "loading",
@@ -50,6 +52,8 @@ export const InitialLoadingScreen = ({
       >
         {children}
       </div>
+
+      {phase === "complete" && afterLoad}
 
       {phase !== "complete" && (
         <div

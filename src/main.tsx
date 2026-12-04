@@ -20,6 +20,10 @@ const router = createBrowserRouter(
 			element: <App />,
 			children: [
 				{ index: true, element: <Index /> },
+				{
+					path: "webinar",
+					lazy: async () => ({ Component: (await import("./pages/Webinar")).default }),
+				},
 				{ path: "about", element: <About /> },
 				{ path: "courses", element: <Courses /> },
 				{ path: "internship", element: <Internship /> },

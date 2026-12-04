@@ -11,6 +11,10 @@
     <priority>1.0</priority>
   </url>
 
+  <url>
+    <loc>https://coderi8.com/webinar</loc>
+  </url>
+
   <!-- Main Pages -->
   <url>
     <loc>https://coderi8.com/courses</loc>

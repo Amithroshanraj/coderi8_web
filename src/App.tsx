@@ -4,13 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Outlet } from "react-router-dom";
 import { InitialLoadingScreen } from "@/components/InitialLoadingScreen";
-import Index from "./pages/Index";
-import About from "./pages/About";
-import Courses from "./pages/Courses";
-import Internship from "./pages/Internship";
-import Projects from "./pages/Projects";
-import Contact from "./pages/Contact";
-import NotFound from "./pages/NotFound";
+import { WebinarPopup } from "@/components/WebinarPromotion";
 
 const queryClient = new QueryClient();
 
@@ -19,7 +13,7 @@ const App = () => (
     <TooltipProvider>
       <Toaster />
       <Sonner />
-      <InitialLoadingScreen>
+      <InitialLoadingScreen afterLoad={<WebinarPopup />}>
         <Outlet />
       </InitialLoadingScreen>
     </TooltipProvider>
