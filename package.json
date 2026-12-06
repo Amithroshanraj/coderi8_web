@@ -9,7 +9,7 @@
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "preview": "vite preview",
-    "pages:dev": "npm run build && wrangler pages dev dist"
+    "cf:dev": "npm run build && wrangler dev"
   },
   "dependencies": {
     "@emailjs/browser": "^4.4.1",

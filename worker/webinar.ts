@@ -1,5 +1,5 @@
-import { webinar } from "../../src/webinar/config";
-import { registrationSchema } from "../../src/webinar/registration";
+import { webinar } from "../src/webinar/config";
+import { registrationSchema } from "../src/webinar/registration";
 
 interface Env {
   GOOGLE_APPS_SCRIPT_URL?: string;
