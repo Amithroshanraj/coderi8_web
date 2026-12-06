@@ -12,11 +12,6 @@
   status = 200
 
 [[redirects]]
-  from = "/api/webinar/webhook"
-  to = "/.netlify/functions/webinar/webhook"
-  status = 200
-
-[[redirects]]
   from = "/webinar"
   to = "/webinar/index.html"
   status = 200
@@ -35,7 +30,7 @@
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "geolocation=(), microphone=(), camera=()"
     Access-Control-Allow-Origin = "*"
-    Content-Security-Policy = "default-src 'self' https:; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://checkout.razorpay.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://www.google-analytics.com https://www.googletagmanager.com https://*.razorpay.com"
+    Content-Security-Policy = "default-src 'self' https:; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://www.google-analytics.com https://www.googletagmanager.com"
     Cache-Control = "public, max-age=3600"
 
 [[headers]]

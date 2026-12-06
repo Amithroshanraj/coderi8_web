@@ -4,19 +4,25 @@ import { motion, useReducedMotion } from "framer-motion";
 import { CalendarDays, Check, Clock, Timer, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { webinar, webinarFee } from "@/webinar/config";
+import poster from "@/assets/poster.jpeg";
+import { webinar } from "@/webinar/config";
 
 export function WebinarPoster({ compact = false }: { compact?: boolean }) {
   return (
-    <img
-      src={webinar.poster}
-      alt="Skillverse live webinar brochure"
-      width={1149}
-      height={1369}
-      decoding="async"
-      loading={compact ? "eager" : "lazy"}
-      className={`mx-auto h-auto w-full rounded-2xl border border-border shadow-xl ${compact ? "max-w-56 sm:max-w-none" : "max-w-md motion-safe:transition-transform motion-safe:hover:scale-[1.02]"}`}
-    />
+    <div className={`relative mx-auto w-full [container-type:inline-size] ${compact ? "max-w-56 sm:max-w-none" : "max-w-md motion-safe:transition-transform motion-safe:hover:scale-[1.02]"}`}>
+      <img
+        src={poster}
+        alt="Skillverse live webinar brochure"
+        width={1149}
+        height={1369}
+        decoding="async"
+        loading={compact ? "eager" : "lazy"}
+        className="block h-auto w-full rounded-2xl border border-border shadow-xl"
+      />
+      <span className="absolute left-[29.5%] top-[64.75%] grid h-[10.55%] w-[22.1%] place-items-center bg-[#fafafa]">
+        <span className="grid h-[68%] w-[95%] place-items-center self-end rounded-full bg-[#68008c] text-center font-bold leading-none text-white [font-size:4.7cqw]">FREE</span>
+      </span>
+    </div>
   );
 }
 
@@ -80,7 +86,7 @@ export function WebinarSection() {
           <p className="text-lg leading-relaxed text-muted-foreground">{webinar.description}</p>
           <WebinarDetails />
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-border pt-5">
-            <div><p className="text-sm text-muted-foreground">Registration fee</p><p className="font-heading text-2xl font-bold">{webinarFee}</p></div>
+            <p className="font-semibold">Free registration</p>
             <RegisterLink />
           </div>
         </div>
@@ -127,7 +133,7 @@ export function WebinarPopup() {
             <p className="text-sm font-semibold text-primary">Upcoming Webinar</p>
             <DialogTitle className="font-heading text-3xl leading-tight">{webinar.title}</DialogTitle>
             <DialogDescription className="text-base">{webinar.description}</DialogDescription>
-            <p className="font-semibold">{webinar.date} · {webinarFee}</p>
+            <p className="font-semibold">{webinar.date} · Free registration</p>
             <RegisterLink onClick={() => setOpen(false)} />
           </div>
         </div>

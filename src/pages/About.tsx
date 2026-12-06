@@ -10,8 +10,6 @@ const coFounderBiography = [
   [
     "Akash is the Co-Founder of CodeRi8 and a final-year B.E. Mechatronics Engineering student with a strong foundation in technology, innovation and strategic problem-solving. He contributes to business development, organizational growth and operational execution. His vision is to bridge the gap between education and industry through practical learning, skill development and meaningful career opportunities."
   ],
- 
-
 ];
 
 function CallButton({ name, number }: { name: string; number: string }) {
