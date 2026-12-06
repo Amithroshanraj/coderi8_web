@@ -64,7 +64,7 @@ export const TutorsSection = () => {
           </div>
           <div>
             <h3 className="text-xl font-bold font-heading">{tutor.name}</h3>
-            <p className="mt-1 text-xs font-medium uppercase tracking-wide text-primary">
+            <p className="mt-1 text-xs font-medium uppercase tracking-wide text-primary dark:text-[hsl(280_85%_68%)]">
               {tutor.role}
             </p>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
