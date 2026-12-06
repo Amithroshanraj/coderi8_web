@@ -2,8 +2,6 @@ import { onRequest } from "./webinar";
 
 interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
-  GOOGLE_APPS_SCRIPT_URL?: string;
-  GOOGLE_APPS_SCRIPT_SECRET?: string;
 }
 
 export default {

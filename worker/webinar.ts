@@ -2,9 +2,19 @@ import { webinar } from "../src/webinar/config";
 import { registrationSchema } from "../src/webinar/registration";
 
 interface Env {
-  GOOGLE_APPS_SCRIPT_URL?: string;
-  GOOGLE_APPS_SCRIPT_SECRET?: string;
+  DB: {
+    prepare(query: string): { bind(...values: unknown[]): { run(): Promise<unknown> } };
+    exec(query: string): Promise<unknown>;
+  };
 }
+
+const schema =
+  "CREATE TABLE IF NOT EXISTS webinar_registrations (" +
+  "id INTEGER PRIMARY KEY AUTOINCREMENT, event_id TEXT NOT NULL, full_name TEXT NOT NULL, " +
+  "email TEXT NOT NULL, phone TEXT NOT NULL, degree TEXT NOT NULL, other_degree TEXT, " +
+  "department TEXT NOT NULL, other_department TEXT, study_year TEXT NOT NULL, other_study_year TEXT, " +
+  "completion_year TEXT NOT NULL, goal TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')), " +
+  "UNIQUE (event_id, email))";
 
 const retryMessage = "We couldn’t confirm that your registration was saved. Please try again shortly.";
 
@@ -36,46 +46,22 @@ export const onRequest = async ({ request, env }: { request: Request; env: Env }
   const details = registrationSchema.safeParse(body);
   if (!details.success) return json(422, { message: "Check the required registration fields and try again." });
 
-  const { GOOGLE_APPS_SCRIPT_URL, GOOGLE_APPS_SCRIPT_SECRET } = env;
-  if (!GOOGLE_APPS_SCRIPT_URL || !GOOGLE_APPS_SCRIPT_SECRET || GOOGLE_APPS_SCRIPT_SECRET.length < 32 ||
-      !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(GOOGLE_APPS_SCRIPT_URL)) {
-    return json(503, { message: "Online registration is currently unavailable." });
-  }
-
+  const d = details.data;
   try {
-    const signal = AbortSignal.timeout(12000);
-    let response = await fetch(GOOGLE_APPS_SCRIPT_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ secret: GOOGLE_APPS_SCRIPT_SECRET, details: details.data }),
-      redirect: "manual",
-      signal,
-    });
-
-    // ContentService serves the result at a one-time Google URL. Retrieve it without resending the POST.
-    if (response.status === 302 || response.status === 303) {
-      const location = new URL(response.headers.get("location") ?? "", GOOGLE_APPS_SCRIPT_URL);
-      if (location.origin !== "https://script.googleusercontent.com") {
-        throw new Error("Unexpected Apps Script redirect");
-      }
-      response = await fetch(location, { redirect: "error", signal });
-    }
-
-    if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) {
-      throw new Error(`Unexpected Apps Script response (${response.status})`);
-    }
-
-    const result = await response.json<any>();
-    if (result?.registered === true && result.code === "saved") return json(200, { registered: true });
-    if (result?.code === "duplicate") {
+    await env.DB.exec(schema);
+    await env.DB.prepare(
+      "INSERT INTO webinar_registrations (event_id, full_name, email, phone, degree, other_degree, department, " +
+      "other_department, study_year, other_study_year, completion_year, goal) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    ).bind(
+      webinar.id, d.fullName, d.email, d.phone, d.degree, d.otherDegree ?? null, d.department,
+      d.otherDepartment ?? null, d.studyYear, d.otherStudyYear ?? null, d.completionYear, d.goal ?? null,
+    ).run();
+    return json(200, { registered: true });
+  } catch (error) {
+    if (error instanceof Error && /UNIQUE/i.test(error.message)) {
       return json(409, { message: "This email is already registered for the webinar." });
     }
-    if (result?.code === "invalid") {
-      return json(422, { message: "Check the required registration fields and try again." });
-    }
-    throw new Error("Apps Script did not confirm the registration");
-  } catch (error) {
-    console.error("Webinar registration integration failed.", error instanceof Error ? error.name : "Unknown error");
+    console.error("Webinar registration failed.", error instanceof Error ? error.message : "Unknown error");
     return json(503, { message: retryMessage });
   }
 };
