@@ -1,6 +1,7 @@
 name = "coderi8-web"
 main = "worker/index.ts"
 compatibility_date = "2026-12-01"
+keep_vars = true
 
 [assets]
 directory = "./dist"
