@@ -1,0 +1,14 @@
+name = "coderi8-web"
+main = "worker/index.ts"
+compatibility_date = "2026-12-01"
+keep_vars = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "coderi8-registrations"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]

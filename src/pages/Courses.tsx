@@ -1,10 +1,11 @@
 import { motion } from "framer-motion";
 import { useState } from "react";
-import { Navbar } from "@/components/Navbar";
-import { Footer } from "@/components/Footer";
-import { Clock, Monitor, BarChart, ArrowRight, X } from "lucide-react";
+import { Navbar } from "@/components/layout/Navbar";
+import { Footer } from "@/components/layout/Footer";
+import { Clock, Monitor, BarChart, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { CourseFlipCard } from "@/components/CourseFlipCard";
+import { CourseFlipCard } from "@/components/courses/CourseFlipCard";
+import { EnrollmentDialog } from "@/features/enrollment/components/EnrollmentDialog";
 
 const courses = [
    {
@@ -68,7 +69,7 @@ const courses = [
 ];
 
 const Courses = () => {
-  const [formModalOpen, setFormModalOpen] = useState(false);
+  const [enrollCourse, setEnrollCourse] = useState<string | null>(null);
 
   return (
     <div className="min-h-screen">
@@ -144,7 +145,7 @@ const Courses = () => {
                     <Button 
                       variant="glow" 
                       className="w-full group/btn"
-                      onClick={() => setFormModalOpen(true)}
+                      onClick={() => setEnrollCourse(course.title)}
                     >
                       Enroll Now
                       <ArrowRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
@@ -159,42 +160,11 @@ const Courses = () => {
         </section>
       </main>
 
-      {/* Google Form Modal */}
-      {formModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            className="relative w-full max-w-2xl max-h-[90vh] bg-background rounded-lg shadow-2xl overflow-hidden"
-          >
-            {/* Close Button */}
-            <button
-              onClick={() => setFormModalOpen(false)}
-              className="absolute top-4 right-4 z-10 p-2 rounded-lg bg-muted hover:bg-muted/80 transition-colors"
-              aria-label="Close form"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            {/* Google Form Iframe */}
-            <iframe
-              src="https://forms.gle/AQrdjadGMEuFqq4s9"
-              width="100%"
-              height="100%"
-              style={{
-                minHeight: "600px",
-                border: "none",
-                borderRadius: "0.5rem",
-              }}
-              title="Course Enrollment Form"
-              loading="lazy"
-            >
-              Loading form...
-            </iframe>
-          </motion.div>
-        </div>
-      )}
+      <EnrollmentDialog
+        open={enrollCourse !== null}
+        onOpenChange={(open) => !open && setEnrollCourse(null)}
+        course={enrollCourse ?? undefined}
+      />
 
       <Footer />
     </div>

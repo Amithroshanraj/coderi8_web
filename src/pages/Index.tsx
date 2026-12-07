@@ -1,10 +1,10 @@
-import { Navbar } from "@/components/Navbar";
-import { HeroSection } from "@/components/HeroSection";
-import { WhySection } from "@/components/WhySection";
-import { WebinarSection } from "@/components/WebinarPromotion";
-import { TutorsSection } from "@/components/TutorsSection";
-import { TestimonialsSection } from "@/components/TestimonialsSection";
-import { Footer } from "@/components/Footer";
+import { Navbar } from "@/components/layout/Navbar";
+import { HeroSection } from "@/components/home/HeroSection";
+import { WhySection } from "@/components/home/WhySection";
+import { WebinarSection } from "@/features/webinar/components/WebinarPromotion";
+import { TutorsSection } from "@/components/home/TutorsSection";
+import { TestimonialsSection } from "@/components/home/TestimonialsSection";
+import { Footer } from "@/components/layout/Footer";
 
 const Index = () => {
   return (

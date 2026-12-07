@@ -3,15 +3,15 @@ import {
 	createBrowserRouter,
 	RouterProvider,
 } from "react-router-dom";
-import App from "./App.tsx";
-import Index from "./pages/Index";
-import About from "./pages/About";
-import Courses from "./pages/Courses";
-import Internship from "./pages/Internship";
-import Projects from "./pages/Projects";
-import Contact from "./pages/Contact";
-import NotFound from "./pages/NotFound";
-import "./index.css";
+import App from "@/App";
+import Index from "@/pages/Index";
+import About from "@/pages/About";
+import Courses from "@/pages/Courses";
+import Internship from "@/pages/Internship";
+import Projects from "@/pages/Projects";
+import Contact from "@/pages/Contact";
+import NotFound from "@/pages/NotFound";
+import "@/index.css";
 
 const router = createBrowserRouter(
 	[
@@ -22,7 +22,7 @@ const router = createBrowserRouter(
 				{ index: true, element: <Index /> },
 				{
 					path: "webinar",
-					lazy: async () => ({ Component: (await import("./pages/Webinar")).default }),
+					lazy: async () => ({ Component: (await import("@/pages/Webinar")).default }),
 				},
 				{ path: "about", element: <About /> },
 				{ path: "courses", element: <Courses /> },

@@ -1,8 +1,8 @@
-import { useState, useEffect } from "react";
+import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import emailjs from "@emailjs/browser";
-import { Navbar } from "@/components/Navbar";
-import { Footer } from "@/components/Footer";
+import { Navbar } from "@/components/layout/Navbar";
+import { Footer } from "@/components/layout/Footer";
 import { Mail, Phone, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,33 +21,45 @@ const Contact = () => {
     message: "",
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const website = useRef<HTMLInputElement>(null);
+  const [sending, setSending] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    // Send email via EmailJS
-    emailjs
-      .send("service_70jcfvf", "template_bx822oe", {
+    if (sending) return;
+    setSending(true);
+
+    // Keep our own copy in the database and also send the email. Success if either one works.
+    const [saved, emailed] = await Promise.allSettled([
+      fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...formData, website: website.current?.value ?? "" }),
+        signal: AbortSignal.timeout(15000),
+      }).then((response) => {
+        if (!response.ok) throw new Error(`Save failed (${response.status})`);
+      }),
+      emailjs.send("service_70jcfvf", "template_bx822oe", {
         name: formData.name,
         mobile: formData.mobile,
         email: formData.email,
         message: formData.message,
-      })
-      .then(
-        () => {
-          toast({
-            title: "Message sent!",
-            description: "We'll get back to you within 24 hours.",
-          });
-          setFormData({ name: "", mobile: "", email: "", message: "" });
-        },
-        (error) => {
-          toast({
-            title: "Error",
-            description: "Failed to send message. Please try again.",
-          });
-          console.error("EmailJS error:", error);
-        }
-      );
+      }),
+    ]);
+
+    if (saved.status === "fulfilled" || emailed.status === "fulfilled") {
+      toast({
+        title: "Message sent!",
+        description: "We'll get back to you within 24 hours.",
+      });
+      setFormData({ name: "", mobile: "", email: "", message: "" });
+    } else {
+      toast({
+        title: "Error",
+        description: "Failed to send message. Please try again.",
+      });
+    }
+    setSending(false);
   };
 
   return (
@@ -84,6 +96,14 @@ const Contact = () => {
                 transition={{ duration: 0.6 }}
               >
                 <form onSubmit={handleSubmit} className="glass-card p-8 space-y-6">
+                  <input
+                    ref={website}
+                    name="website"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    aria-hidden="true"
+                    style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }}
+                  />
                   <div>
                     <label className="block text-sm font-medium mb-2">Name</label>
                     <Input
@@ -127,8 +147,8 @@ const Contact = () => {
                       required
                     />
                   </div>
-                  <Button type="submit" variant="glow" size="lg" className="w-full">
-                    Send Message
+                  <Button type="submit" variant="glow" size="lg" className="w-full" disabled={sending}>
+                    {sending ? "Sending..." : "Send Message"}
                     <Send className="w-4 h-4 ml-2" />
                   </Button>
                 </form>

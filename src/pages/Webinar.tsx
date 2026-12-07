@@ -1,10 +1,10 @@
 import { useEffect } from "react";
-import { Navbar } from "@/components/Navbar";
-import { Footer } from "@/components/Footer";
-import { WebinarDetails, WebinarPoster } from "@/components/WebinarPromotion";
-import { WebinarRegistration } from "@/components/WebinarRegistration";
-import { webinar } from "@/webinar/config";
-import { webinarMetadata, webinarPageTitle } from "@/webinar/metadata";
+import { Navbar } from "@/components/layout/Navbar";
+import { Footer } from "@/components/layout/Footer";
+import { WebinarDetails, WebinarPoster } from "@/features/webinar/components/WebinarPromotion";
+import { WebinarRegistration } from "@/features/webinar/components/WebinarRegistration";
+import { webinar } from "@/features/webinar/config";
+import { webinarMetadata, webinarPageTitle } from "@/features/webinar/metadata";
 
 export default function Webinar() {
   useEffect(() => {
@@ -40,12 +40,14 @@ export default function Webinar() {
           <p className="mt-4 text-lg leading-relaxed text-muted-foreground">{webinar.description}</p>
         </header>
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-12">
-          <section aria-labelledby="webinar-details" className="space-y-5">
+          <section aria-labelledby="webinar-details" className="order-2 space-y-5 lg:order-1">
             <WebinarPoster />
             <h2 id="webinar-details" className="font-heading text-2xl font-bold">Webinar details</h2>
             <WebinarDetails />
           </section>
-          <WebinarRegistration />
+          <div className="order-1 lg:order-2">
+            <WebinarRegistration />
+          </div>
         </div>
       </main>
       <Footer />
