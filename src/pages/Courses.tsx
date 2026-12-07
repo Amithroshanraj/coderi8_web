@@ -1,10 +1,10 @@
 import { motion } from "framer-motion";
 import { useState } from "react";
-import { Navbar } from "@/components/Navbar";
-import { Footer } from "@/components/Footer";
+import { Navbar } from "@/components/layout/Navbar";
+import { Footer } from "@/components/layout/Footer";
 import { Clock, Monitor, BarChart, ArrowRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { CourseFlipCard } from "@/components/CourseFlipCard";
+import { CourseFlipCard } from "@/components/courses/CourseFlipCard";
 
 const courses = [
    {

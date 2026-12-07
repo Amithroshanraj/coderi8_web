@@ -52,10 +52,10 @@ This project is built with:
 
 ## How can I deploy this project?
 
-This project can be deployed to various platforms including Vercel, Netlify, or Cloudflare Pages.
+The site is hosted on Cloudflare (Workers with static assets). See [DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Webinar registration
 
-The free webinar form saves submissions to Google Sheets through Apps Script and the Netlify `/api/webinar` function. See the [Google Sheets setup guide](GOOGLE_SHEETS_SETUP.md) for deployment and testing.
+Webinar registrations and contact messages are stored in a Cloudflare D1 database. See [DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 To close registration, set `registrationStatus` to `closed` in `src/webinar/config.ts`.

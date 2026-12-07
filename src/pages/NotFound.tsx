@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import coderi8Logo from "@/assets/logo.png";
+import coderi8Logo from "@/assets/brand/logo.png";
 
 const NotFound = () => {
   const location = useLocation();

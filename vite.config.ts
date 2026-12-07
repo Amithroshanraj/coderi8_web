@@ -1,7 +1,7 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
-import { webinarMetadata, webinarPageTitle } from "./src/webinar/metadata";
+import { webinarMetadata, webinarPageTitle } from "./src/features/webinar/metadata";
 
 function webinarHtml(): Plugin {
   const escapeHtml = (value: string) => value.replaceAll("&", "&amp;")

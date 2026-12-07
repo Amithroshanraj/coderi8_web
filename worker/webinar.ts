@@ -1,12 +1,6 @@
-import { webinar } from "../src/webinar/config";
-import { registrationSchema } from "../src/webinar/registration";
-
-interface Env {
-  DB: {
-    prepare(query: string): { bind(...values: unknown[]): { run(): Promise<unknown> } };
-    exec(query: string): Promise<unknown>;
-  };
-}
+import type { Env } from "./env";
+import { webinar } from "../src/features/webinar/config";
+import { registrationSchema } from "../src/features/webinar/registration";
 
 const schema =
   "CREATE TABLE IF NOT EXISTS webinar_registrations (" +

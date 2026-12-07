@@ -1,10 +1,10 @@
 import { useEffect } from "react";
-import { Navbar } from "@/components/Navbar";
-import { Footer } from "@/components/Footer";
-import { WebinarDetails, WebinarPoster } from "@/components/WebinarPromotion";
-import { WebinarRegistration } from "@/components/WebinarRegistration";
-import { webinar } from "@/webinar/config";
-import { webinarMetadata, webinarPageTitle } from "@/webinar/metadata";
+import { Navbar } from "@/components/layout/Navbar";
+import { Footer } from "@/components/layout/Footer";
+import { WebinarDetails, WebinarPoster } from "@/features/webinar/components/WebinarPromotion";
+import { WebinarRegistration } from "@/features/webinar/components/WebinarRegistration";
+import { webinar } from "@/features/webinar/config";
+import { webinarMetadata, webinarPageTitle } from "@/features/webinar/metadata";
 
 export default function Webinar() {
   useEffect(() => {

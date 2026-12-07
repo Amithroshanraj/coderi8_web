@@ -1,10 +1,10 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight, Linkedin, Phone, Target } from "lucide-react";
-import { Navbar } from "@/components/Navbar";
-import { Footer } from "@/components/Footer";
+import { Navbar } from "@/components/layout/Navbar";
+import { Footer } from "@/components/layout/Footer";
 import { Button } from "@/components/ui/button";
-import founder from "@/assets/founder1.jpeg";
-import coFounder from "@/assets/coFounder.jpeg";
+import founder from "@/assets/team/founder1.jpeg";
+import coFounder from "@/assets/team/coFounder.jpeg";
 
 const coFounderBiography = [
   [

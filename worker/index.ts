@@ -1,10 +1,6 @@
 import { onRequest } from "./webinar";
 import { onRequest as onContact } from "./contact";
-
-interface Env {
-  ASSETS: { fetch(request: Request): Promise<Response> };
-  DB: any;
-}
+import type { Env } from "./env";
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {

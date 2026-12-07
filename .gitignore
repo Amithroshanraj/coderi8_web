@@ -5,3 +5,17 @@ node_modules
 .dev.vars
 .wrangler
 dist
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+dist-ssr
+*.local
+.DS_Store
+*.tsbuildinfo
+vite.config.ts.timestamp-*
+.idea
+.vscode/*
+!.vscode/launch.json
+!.vscode/extensions.json

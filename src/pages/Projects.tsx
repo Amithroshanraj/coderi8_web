@@ -7,17 +7,17 @@ import {
   Monitor,
   Smartphone,
 } from "lucide-react";
-import { Navbar } from "@/components/Navbar";
-import { Footer } from "@/components/Footer";
+import { Navbar } from "@/components/layout/Navbar";
+import { Footer } from "@/components/layout/Footer";
 import { Button } from "@/components/ui/button";
-import campConnectImage from "@/assets/p1.jpeg";
-import skillPathImage from "@/assets/p2.jpeg";
-import airsImage from "@/assets/p3.jpeg";
-import nutriFitImage from "@/assets/p4.jpeg";
-import fitLifeImage from "@/assets/p5.jpeg";
-import sosImage from "@/assets/p6.jpeg";
-import studyzerImage from "@/assets/p7.jpeg";
-import spBricknovaImage from "@/assets/sp-bricknova.webp";
+import campConnectImage from "@/assets/projects/p1.jpeg";
+import skillPathImage from "@/assets/projects/p2.jpeg";
+import airsImage from "@/assets/projects/p3.jpeg";
+import nutriFitImage from "@/assets/projects/p4.jpeg";
+import fitLifeImage from "@/assets/projects/p5.jpeg";
+import sosImage from "@/assets/projects/p6.jpeg";
+import studyzerImage from "@/assets/projects/p7.jpeg";
+import spBricknovaImage from "@/assets/projects/sp-bricknova.webp";
 
 const guidedProjects = [
   {

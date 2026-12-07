@@ -1,11 +1,5 @@
 import { z } from "zod";
-
-interface Env {
-  DB: {
-    prepare(query: string): { bind(...values: unknown[]): { run(): Promise<unknown> } };
-    exec(query: string): Promise<unknown>;
-  };
-}
+import type { Env } from "./env";
 
 const schema =
   "CREATE TABLE IF NOT EXISTS contact_messages (" +
