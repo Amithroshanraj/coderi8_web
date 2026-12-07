@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { Clock, Monitor, BarChart, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CourseFlipCard } from "@/components/courses/CourseFlipCard";
+import { EnrollmentDialog } from "@/features/enrollment/components/EnrollmentDialog";
 
 const courses = [
   {
@@ -65,7 +67,10 @@ const courses = [
 ];
 
 export const CoursesPreviewSection = () => {
+  const [enrollCourse, setEnrollCourse] = useState<string | null>(null);
+
   return (
+    <>
     <section id="courses" className="py-12 md:py-16 lg:py-24 relative">
       {/* Background gradient */}
       <div className="absolute inset-0 bg-gradient-to-b from-transparent via-primary/5 to-transparent pointer-events-none" />
@@ -138,7 +143,7 @@ export const CoursesPreviewSection = () => {
                 <Button 
                   variant="glow" 
                   className="w-full group/btn"
-                  onClick={() => window.open('https://forms.gle/AQrdjadGMEuFqq4s9', '_blank')}
+                  onClick={() => setEnrollCourse(course.title)}
                 >
                   Enroll Now
                   <ArrowRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
@@ -151,5 +156,11 @@ export const CoursesPreviewSection = () => {
         </div>
       </div>
     </section>
+    <EnrollmentDialog
+      open={enrollCourse !== null}
+      onOpenChange={(open) => !open && setEnrollCourse(null)}
+      course={enrollCourse ?? undefined}
+    />
+    </>
   );
 };
