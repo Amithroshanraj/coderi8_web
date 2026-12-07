@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
@@ -15,12 +15,7 @@ import {
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { InternshipApplicationDialog } from "@/features/internship/components/InternshipApplicationDialog";
 
 const internshipDomains = [
   { title: "Web Development", formDomain: "Web Development", icon: Code2 },
@@ -51,20 +46,6 @@ type ApplicationSelection = {
   domain: string;
   title: string;
   duration: InternshipDuration;
-};
-
-const buildApplicationUrl = (selection: ApplicationSelection) => {
-  const url = new URL(
-    "https://docs.google.com/forms/d/e/1FAIpQLSdXYPYVS7cr3M4AFDKRBISGHGA9yJsML-jRkF8XhtCc0AT44A/viewform",
-  );
-  url.searchParams.set("embedded", "true");
-  url.searchParams.set("entry.67192015", selection.domain);
-
-  if (selection.duration === "15 Days") {
-    url.searchParams.set("entry.1896165608", "15 Days – ₹2000");
-  }
-
-  return url.toString();
 };
 
 const InternshipCard = ({
@@ -165,7 +146,6 @@ const Internship = () => {
   const [application, setApplication] = useState<ApplicationSelection | null>(
     null,
   );
-  const dialogTitleRef = useRef<HTMLHeadingElement>(null);
   const prefersReducedMotion = useReducedMotion() ?? false;
 
   return (
@@ -207,41 +187,15 @@ const Internship = () => {
         </section>
       </main>
 
-      <Dialog
+      <InternshipApplicationDialog
         open={application !== null}
         onOpenChange={(open) => {
           if (!open) setApplication(null);
         }}
-      >
-        {application && (
-          <DialogContent
-            className="flex max-h-[92vh] w-[calc(100%-2rem)] max-w-3xl flex-col gap-0 overflow-hidden rounded-2xl border-primary/25 bg-background p-0 shadow-2xl shadow-primary/10"
-            onOpenAutoFocus={(event) => {
-              event.preventDefault();
-              dialogTitleRef.current?.focus();
-            }}
-          >
-            <div className="border-b border-border/70 px-5 py-4 pr-14 sm:px-6">
-              <DialogTitle
-                ref={dialogTitleRef}
-                tabIndex={-1}
-                className="font-heading text-lg font-semibold"
-              >
-                Apply for {application.title}
-              </DialogTitle>
-              <DialogDescription className="mt-1">
-                Selected duration: {application.duration}
-              </DialogDescription>
-            </div>
-            <iframe
-              src={buildApplicationUrl(application)}
-              className="min-h-[65vh] w-full flex-1 border-0"
-              title={`${application.title} internship application form`}
-              loading="lazy"
-            />
-          </DialogContent>
-        )}
-      </Dialog>
+        title={application?.title}
+        domain={application?.domain}
+        duration={application?.duration}
+      />
 
       <Footer />
     </div>
