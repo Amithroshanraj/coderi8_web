@@ -4,13 +4,6 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { Button } from "@/components/ui/button";
 import founder from "@/assets/team/founder1.jpeg";
-import coFounder from "@/assets/team/coFounder.jpeg";
-
-const coFounderBiography = [
-  [
-    "Akash is the Co-Founder of CodeRi8 and a final-year B.E. Mechatronics Engineering student with a strong foundation in technology, innovation and strategic problem-solving. He contributes to business development, organizational growth and operational execution. His vision is to bridge the gap between education and industry through practical learning, skill development and meaningful career opportunities."
-  ],
-];
 
 function CallButton({ name, number }: { name: string; number: string }) {
   return (
@@ -88,25 +81,6 @@ const About = () => {
               </div>
             </motion.article>
 
-            <motion.article
-              {...reveal}
-              transition={{ duration: 0.5 }}
-              className="mt-14 grid items-center gap-9 border-t border-border pt-14 md:mt-20 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-14 md:pt-20 lg:gap-20"
-            >
-              <div className="md:order-2">
-                <LeadershipPortrait src={coFounder} alt="Akash A, Co-Founder of CodeRi8" />
-              </div>
-              <div className="md:order-1">
-                <h2 className="font-heading text-4xl font-bold tracking-tight sm:text-5xl">Akash A</h2>
-                <p className="mt-4 inline-flex rounded-full border border-primary/25 bg-primary/10 px-4 py-2 text-sm font-semibold text-primary">Co-Founder</p>
-                <div className="mt-5 space-y-4 text-base leading-relaxed text-muted-foreground">
-                  {coFounderBiography.map((paragraph) => <p key={paragraph[0]}>{paragraph.join(" ")}</p>)}
-                </div>
-                <div className="mt-6">
-                  <CallButton name="Akash A" number="9600127994" />
-                </div>
-              </div>
-            </motion.article>
           </div>
         </section>
 
